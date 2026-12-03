@@ -76,7 +76,10 @@ def create_app(test_config=None):
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=on_render,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
-        MAX_CONTENT_LENGTH=6 * 1000 * 1000,
+        # One upload may hold up to 10 files (5 MB each, parsing.MAX_BYTES), 26 MB in all.
+        MAX_CONTENT_LENGTH=26 * 1000 * 1000,
+        # A pasted text is a plain form field: Werkzeug's default (500 KB) would refuse a long paste.
+        MAX_FORM_MEMORY_SIZE=2 * 1000 * 1000,
         CSRF_EXEMPT=set(),
     )
     if test_config:
@@ -91,14 +94,17 @@ def create_app(test_config=None):
         if not app.config["DATABASE_URL"]:
             raise RuntimeError("Set the DATABASE_URL environment variable on Render (Neon's connection string).")
 
-    from . import auth, db, formatting
-    from .views import home, settings
+    from . import auth, db, demo_samples, formatting, seed
+    from .views import demo, documents, home, settings
 
     db.init_app(app)
     auth.init_app(app)
     formatting.init_app(app)
+    seed.init_app(app)
+    if demo_samples.fill not in seed.fillers:
+        seed.fillers.append(demo_samples.fill)
     # auth comes first: its before_request (load_user) must run before the others'.
-    for blueprint in (auth.bp, home.bp, settings.bp):
+    for blueprint in (auth.bp, home.bp, documents.bp, settings.bp, demo.bp):
         app.register_blueprint(blueprint)
 
     from .dates import utcnow
@@ -143,7 +149,7 @@ def create_app(test_config=None):
 
     @app.errorhandler(413)
     def too_big(error):
-        return error_page(413, "That file is too big. A file can be at most 5 MB.")
+        return error_page(413, "That is too much at once. A file can be at most 5 MB, and one upload at most 25 MB.")
 
     @app.errorhandler(429)
     def too_many(error):

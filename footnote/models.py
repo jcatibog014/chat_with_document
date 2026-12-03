@@ -10,8 +10,8 @@ adding up many small Claude and Voyage calls never collects float rounding error
 """
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, false
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, false
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .dates import utcnow
 from .db import Base
@@ -86,3 +86,64 @@ class UsageEntry(Base):
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     cost_micros: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Document(Base):
+    """One uploaded or pasted document, as PAGES of clean text (parsing.py).
+
+    Its full text is its pages joined by a blank line. Later stages point into that text
+    by character offsets (chunks, citations), so the text never changes once saved:
+    renaming changes only the title.
+    """
+    __tablename__ = "documents"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    kind: Mapped[str] = mapped_column(String(10))                 # pdf, docx, md, txt, paste
+    source_name: Mapped[str | None] = mapped_column(String(200))  # the uploaded file's name
+    page_count: Mapped[int] = mapped_column(Integer, default=1)
+    word_count: Mapped[int] = mapped_column(Integer, default=0)
+    char_count: Mapped[int] = mapped_column(Integer, default=0)
+    file_bytes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # the original file's size
+    # The demo's sample documents (written for the demo, made up).
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    pages: Mapped[list["DocPage"]] = relationship(back_populates="document", order_by="DocPage.n",
+                                                  cascade="all, delete-orphan", passive_deletes=True)
+
+    @property
+    def has_pages(self):
+        """Only a PDF (or a Word file with page breaks) has pages worth naming in a citation."""
+        return self.kind == "pdf" or self.page_count > 1
+
+    @property
+    def text(self):
+        from .parsing import PAGE_JOIN
+        return PAGE_JOIN.join(page.text for page in self.pages)
+
+
+class DocPage(Base):
+    """One page of a document. start_char is where it begins in the document's full text."""
+    __tablename__ = "doc_pages"
+    __table_args__ = (UniqueConstraint("document_id", "n"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
+    n: Mapped[int] = mapped_column(Integer)
+    start_char: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+
+    document: Mapped[Document] = relationship(back_populates="pages")
+
+
+class DocumentFile(Base):
+    """The original uploaded file, kept for "Download the original" and for opening a PDF at a page."""
+    __tablename__ = "document_files"
+
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
+    content_type: Mapped[str] = mapped_column(String(100))
+    data: Mapped[bytes] = mapped_column(LargeBinary)

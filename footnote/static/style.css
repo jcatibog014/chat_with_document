@@ -378,8 +378,77 @@ mark { background: var(--highlight); color: var(--ink); padding: 0 .1em; border-
 .turn-bar span { flex: 0 0 1.1rem; height: .8rem; border-radius: 2px; background: var(--accent); }
 .turn-bar span.is-used { background: var(--surface-2); border: 1px solid var(--control-border); }
 
+/* ---------- Pop-over forms (Rename): a <details data-popover>, closed by app.js on a click outside ---------- */
+.popover { position: relative; }
+.popover-body { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 30; width: min(22rem, 90vw);
+                background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--lift); padding: 1rem; }
+
+/* ---------- Library: each document is a catalogue card ---------- */
+.doc-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
+.doc-card a { position: relative; height: 100%; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem 1.9rem;
+              background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--card-rule); border-radius: var(--radius);
+              box-shadow: var(--shadow); color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s; }
+.doc-card a::after { content: ""; position: absolute; left: 50%; bottom: .55rem; width: .7rem; height: .7rem; margin-left: -.35rem;
+                     border-radius: 50%; border: 1px solid var(--rule); background: var(--board); }
+.doc-card a:hover { box-shadow: var(--lift); transform: translateY(-1px); }
+.doc-card a:hover .doc-card-title { text-decoration: underline; text-decoration-thickness: 1px; }
+/* The kind, typed like a call number in the card's corner. */
+.doc-call { align-self: flex-start; font-size: .75rem; letter-spacing: .06em; color: var(--brass-ink);
+            border: 1px solid var(--brass); border-radius: 3px; padding: 0 .4rem; }
+.doc-card-title { font-family: var(--display); font-weight: 600; font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
+.doc-card-meta { color: var(--muted); font-size: .875rem; }
+.doc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .5rem; }
+.pill-sample { background: var(--brass-soft); color: var(--brass-ink); border-color: transparent; }
+.room { margin: 1rem 0 0; }
+
+/* ---------- Add a document ---------- */
+.new-doc { display: grid; gap: 1rem; align-items: start; }
+.new-doc .card + .card { margin-top: 0; }
+.new-doc h2 { margin-bottom: .9rem; }
+.drop-box { display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 1.5rem 1rem; cursor: pointer;
+            border: 2px dashed var(--control-border); border-radius: var(--radius); background: var(--board); color: var(--link); }
+.drop-box:hover, .drop-box:focus-within, .drop-box.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.drop-box.has-error { border-color: var(--danger); }
+.drop-words { display: grid; gap: .2rem; color: var(--ink); }
+.drop-chosen { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.drop-box input[type="file"] { width: 100%; max-width: 24rem; }
+/* With JavaScript, the whole box is the button (app.js shows the chosen names); without it, the plain one shows. */
+.js .drop-box { position: relative; }
+.js .drop-box input[type="file"] { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; opacity: 0; }
+.js .drop-box:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+html:not(.js) .js-only { display: none; }
+@media (min-width: 64rem) { .new-doc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- A document: its facts, then its pages as sheets of paper ---------- */
+.facts { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0 0 1.25rem; }
+.facts dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.facts dd { margin: .1rem 0 0; font-weight: 600; display: flex; align-items: center; gap: .4rem; }
+.file-name { overflow-wrap: anywhere; }
+.doc-text { max-width: 50rem; }
+.sheet { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow);
+         padding: 1.75rem 2.25rem 2rem; font-family: var(--display); font-size: 1.075rem; line-height: 1.65; overflow-wrap: anywhere; }
+.sheet + .sheet { margin-top: 1.25rem; }
+.sheet-number { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-align: right; margin: -.5rem 0 1rem;
+                padding-bottom: .4rem; border-bottom: 1px solid var(--rule); }
+.doc-heading { color: var(--link); margin: 1.4rem 0 .5rem; }
+.sheet > .doc-heading:first-child, .sheet-number + .doc-heading { margin-top: 0; }
+.doc-heading-1 { font-size: 1.65rem; }
+.doc-heading-2 { font-size: 1.3rem; }
+.doc-heading-3 { font-size: 1.12rem; }
+.doc-heading-4 { font-size: 1rem; }
+.doc-para { margin: 0 0 .85rem; }
+.doc-item { position: relative; margin: 0 0 .35rem; padding-left: 1.3rem; }
+.doc-item::before { content: ""; position: absolute; left: .35rem; top: .68em; width: .38rem; height: .38rem; background: var(--brass); }
+
+/* ---------- Home panels (one per feature) ---------- */
+.home-panel { margin-top: 1.75rem; }
+.panel-head { margin-bottom: .75rem; }
+.panel-head h2 { margin: 0; }
+
 @media print {
   .sidebar, .toasts, .head-actions, .no-print { display: none !important; }
+  .sheet { box-shadow: none; border: 0; padding: 0; }
   body { background: #fff; }
   .app { display: block; }
 }
@@ -393,4 +462,10 @@ mark { background: var(--highlight); color: var(--ink); padding: 0 .1em; border-
   .button-small, .tabs a { min-height: 2.25rem; }
   .welcome { padding: 1.75rem 1rem; }
   .welcome-name { font-size: 2rem; }
+  /* The Rename form opens under the whole row of buttons, not off the screen's edge. */
+  .head-actions { position: relative; }
+  .popover { position: static; }
+  .popover-body { left: 0; right: 0; width: auto; }
+  .sheet { padding: 1.1rem 1.1rem 1.4rem; font-size: 1rem; }
+  .facts { gap: .6rem 1.25rem; }
 }

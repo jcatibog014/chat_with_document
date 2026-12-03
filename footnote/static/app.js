@@ -225,7 +225,33 @@ function setUpStatusWatch() {
   setTimeout(check, 2000);
 }
 
+// The upload box: it shows the chosen files' names, and takes files dropped on it.
+function setUpDropBox() {
+  document.querySelectorAll("[data-drop-box]").forEach((box) => {
+    const input = box.querySelector('input[type="file"]');
+    const chosen = box.querySelector("[data-drop-chosen]");
+    const show = () => {
+      const names = Array.from(input.files).map((file) => file.name);
+      chosen.textContent = names.join(", ");
+      chosen.hidden = names.length === 0;
+    };
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach((type) => box.addEventListener(type, (event) => {
+      event.preventDefault();
+      box.classList.add("is-over");
+    }));
+    ["dragleave", "drop"].forEach((type) => box.addEventListener(type, () => box.classList.remove("is-over")));
+    box.addEventListener("drop", (event) => {
+      event.preventDefault();
+      if (event.dataTransfer && event.dataTransfer.files.length) {
+        input.files = event.dataTransfer.files;
+        show();
+      }
+    });
+  });
+}
+
 // Startup: every part looks for its own elements and does nothing if they aren't on the page.
 const setUps = [setUpToasts, setUpWatchChanges, setUpTheme, setUpMenu, setUpPopovers, setUpConfirm,
-  setUpAutoSubmit, setUpCopy, setUpStatusWatch, setUpPrint];
+  setUpAutoSubmit, setUpCopy, setUpStatusWatch, setUpPrint, setUpDropBox];
 document.addEventListener("DOMContentLoaded", () => setUps.forEach((setUp) => setUp()));

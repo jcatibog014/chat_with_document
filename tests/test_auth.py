@@ -2,6 +2,7 @@
 import re
 
 from footnote import auth, db
+from footnote.dates import utcnow
 from footnote.models import User
 
 from .conftest import PASSWORD, browser, is_logged_in, make_user, post, text
@@ -141,3 +142,31 @@ def test_create_owner_makes_the_admin(app):
     # Running it for an existing account makes that account the admin.
     make_user(app, "maria")
     assert "now the admin" in runner.invoke(args=["create-owner", "maria"]).output
+
+
+def test_try_demo_makes_a_private_sample_account(app, demo):
+    client, user_id = demo
+    page = text(client.get("/home"))
+    assert "Hello, Lia" in page and "Demo" in page
+    with app.app_context():
+        me = db.session().get(User, user_id)
+        assert me.is_demo and me.demo_expires_at > utcnow()
+    # Nobody can log in to it with a password.
+    assert post(browser(app), "/login", {"username": me.username, "password": PASSWORD}).status_code == 401
+
+
+def test_an_old_demo_logs_out_and_is_purged(app, demo):
+    from datetime import timedelta
+
+    from footnote import seed
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        s.get(User, user_id).demo_expires_at = utcnow() - timedelta(minutes=1)
+        s.commit()
+    assert not is_logged_in(client)
+    with app.app_context():
+        s = db.session()
+        assert seed.purge(s, utcnow()) == 1
+        s.commit()
+        assert s.get(User, user_id) is None

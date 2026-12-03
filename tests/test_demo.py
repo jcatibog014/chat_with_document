@@ -1,0 +1,60 @@
+"""Try Demo: every page a demo visitor can open shows example content, all labelled Sample."""
+import pytest
+
+from footnote import db
+from footnote.models import Document
+
+from .conftest import text
+
+
+def demo_documents(app, user_id):
+    with app.app_context():
+        return {d.title: d for d in db.session().query(Document).filter_by(user_id=user_id)}
+
+
+def test_the_demo_library_has_the_four_samples(app, demo):
+    client, user_id = demo
+    found = demo_documents(app, user_id)
+    assert set(found) == {"Sinag Solar Staff Handbook", "SB-5 Home Battery User Manual",
+                          "Sinag Solar Customer FAQ", "Q3 2026 Planning Meeting Notes"}
+    assert all(d.sample for d in found.values())
+    assert {d.title: d.kind for d in found.values()}["Sinag Solar Staff Handbook"] == "pdf"
+    page = text(client.get("/library"))
+    assert page.count("pill-sample") == 4
+    # The newest first.
+    assert page.index("Q3 2026 Planning Meeting Notes") < page.index("Sinag Solar Staff Handbook")
+
+
+def test_the_welcome_toast_says_who_you_are(app):
+    from .conftest import browser, post
+    client = browser(app)
+    response = post(client, "/demo", follow_redirects=True)
+    assert "You are Lia Reyes, new at Sinag Solar" in text(response)
+
+
+@pytest.mark.parametrize("url", ["/home", "/library", "/documents/new", "/settings/account", "/settings/usage"])
+def test_every_demo_page_shows_an_example(demo, url):
+    client, _ = demo
+    response = client.get(url)
+    assert response.status_code == 200
+    page = text(response)
+    assert "No Documents Yet" not in page
+    if url in ("/home", "/library"):
+        assert "Sinag Solar Staff Handbook" in page and "Sample" in page
+
+
+def test_each_sample_document_opens_with_its_original(app, demo):
+    client, user_id = demo
+    for document in demo_documents(app, user_id).values():
+        page = text(client.get(f"/documents/{document.id}"))
+        assert "Sample" in page and document.title in page
+        original = client.get(f"/documents/{document.id}/original")
+        assert original.status_code == 200 and len(original.data) == document.file_bytes > 0
+
+
+def test_the_handbook_sample_cites_by_page(app, demo):
+    client, user_id = demo
+    handbook = demo_documents(app, user_id)["Sinag Solar Staff Handbook"]
+    page = text(client.get(f"/documents/{handbook.id}"))
+    assert handbook.page_count == 4 and 'id="page-4"' in page
+    assert "Carried-over days must be used by 31 March or they are lost." in page

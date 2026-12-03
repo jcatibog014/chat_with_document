@@ -86,4 +86,5 @@ def init_app(app):
     app.jinja_env.filters.update(day=day, short_day=short_day, when=when, ago=ago, number=number,
                                  dollars=pricing.dollars, cents=pricing.cents, seconds=seconds,
                                  percent=percent, trim_number=trim_number)
-    app.jinja_env.globals.update(plural=plural)
+    from .parsing import KINDS
+    app.jinja_env.globals.update(plural=plural, KINDS=KINDS)

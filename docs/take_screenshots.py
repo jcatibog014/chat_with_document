@@ -1,6 +1,7 @@
 r"""Take the README's pictures (docs/screenshots/).
 
-Start the app first, in its own window (--debug: templates are read fresh), and let it run:
+Start the app first, in its own window (--debug: templates are read fresh, and Try the demo
+has no hourly limit), and let it run:
 
     cd C:\Users\USER\Documents\Workspace\chat_with_document
     .venv\Scripts\flask --app footnote run --debug --port 5018
@@ -10,8 +11,7 @@ Then, in a second window (Playwright isn't in requirements.txt: borrow another p
     cd C:\Users\USER\Documents\Workspace\chat_with_document
     ..\expense_tracker\.venv\Scripts\python docs\take_screenshots.py
 
-Until Try the demo exists (stage 2), the pictures use a local reader account, "Lia Reyes",
-which this script makes on the first run (and logs in to after that).
+Every picture is of a fresh demo (Try the demo), so it shows the sample library.
 
 tests/test_readme.py checks that the README shows each picture in docs/screenshots/, and nothing else.
 """
@@ -25,7 +25,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5018"
 OUT = Path(__file__).parent / "screenshots"
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
-READER = {"username": "lia", "name": "Lia Reyes", "password": "practice-reader-1"}
+HANDBOOK = "Sinag Solar Staff Handbook"
 
 
 def shot(page, name, full=False):
@@ -46,20 +46,16 @@ def go(page, path):
     close_toasts(page)
 
 
-def log_in(page):
+def try_demo(page):
     go(page, "/login")
-    page.fill("input[name=username]", READER["username"])
-    page.fill("input[name=password]", READER["password"])
-    page.click("button:has-text('Log in')")
+    page.click("button:has-text('Try the demo')")
     page.wait_for_load_state("networkidle")
-    if "/login" not in page.url:
-        return
-    go(page, "/signup")
-    page.fill("input[name=username]", READER["username"])
-    page.fill("input[name=name]", READER["name"])
-    page.fill("input[name=password]", READER["password"])
-    page.fill("input[name=confirm_password]", READER["password"])
-    page.click("button:has-text('Make my account')")
+    close_toasts(page)
+
+
+def open_handbook(page):
+    go(page, "/library")
+    page.click(f".doc-card a:has-text('{HANDBOOK}')")
     page.wait_for_load_state("networkidle")
 
 
@@ -71,23 +67,31 @@ def main():
         page = browser.new_page(viewport=DESKTOP, color_scheme="light")
         go(page, "/login")
         shot(page, "login")
-        log_in(page)
+        try_demo(page)
         go(page, "/home")
         shot(page, "home")
+        go(page, "/library")
+        shot(page, "library")
+        open_handbook(page)
+        shot(page, "document")
+        go(page, "/documents/new")
+        shot(page, "document-new")
         go(page, "/settings/usage")
         shot(page, "settings")
         page.close()
 
         dark = browser.new_page(viewport=DESKTOP, color_scheme="dark")
-        log_in(dark)
-        go(dark, "/home")
-        shot(dark, "home-dark")
+        try_demo(dark)
+        go(dark, "/library")
+        shot(dark, "library-dark")
         dark.close()
 
         phone = browser.new_page(viewport=PHONE, color_scheme="light", has_touch=True, is_mobile=True, device_scale_factor=2)
-        log_in(phone)
-        go(phone, "/home")
-        shot(phone, "phone-home")
+        try_demo(phone)
+        go(phone, "/library")
+        shot(phone, "phone-library")
+        open_handbook(phone)
+        shot(phone, "phone-document")
         phone.close()
         browser.close()
 

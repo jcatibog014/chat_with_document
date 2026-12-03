@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ document.title }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head(document.title, back=url_for('documents.index'), back_label='Library') %}
+    {% if has_file %}<a class="button button-quiet" href="{{ url_for('documents.original', document_id=document.id) }}"{% if document.kind == 'pdf' %} target="_blank" rel="noopener"{% endif %}>{{ icon('download') }} {{ 'Open the PDF' if document.kind == 'pdf' else 'Download the original' }}</a>{% endif %}
+    <details class="popover" data-popover>
+      <summary class="button button-quiet">{{ icon('pencil') }} Rename</summary>
+      <form method="post" action="{{ url_for('documents.rename', document_id=document.id) }}" class="popover-body stack">
+        {{ csrf() }}
+        {{ field('title', 'Title', document.title, attrs='maxlength="160" required') }}
+        <div class="form-actions"><button class="button" type="submit">Save the title</button></div>
+      </form>
+    </details>
+    <form method="post" action="{{ url_for('documents.delete', document_id=document.id) }}" data-confirm="Delete {{ document.title }}? Its text and file are deleted for good.">
+      {{ csrf() }}<button class="button button-danger" type="submit">{{ icon('trash') }} Delete</button>
+    </form>
+  {% endcall %}
+
+  <dl class="facts">
+    <div><dt>Kind</dt><dd>{{ KINDS[document.kind] }}{% if document.sample %} <span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}</dd></div>
+    {% if document.has_pages %}<div><dt>Pages</dt><dd>{{ document.page_count }}</dd></div>{% endif %}
+    <div><dt>Words</dt><dd>{{ document.word_count|number }}</dd></div>
+    {% if document.source_name %}<div><dt>File</dt><dd class="file-name">{{ document.source_name }}</dd></div>{% endif %}
+    <div><dt>Added</dt><dd>{{ document.created_at|when }}</dd></div>
+  </dl>
+
+  <div class="doc-text">
+    {% for page, blocks in pages %}
+      <article class="sheet" id="page-{{ page.n }}" aria-label="{{ 'Page ' ~ page.n if document.has_pages else 'Text' }}">
+        {% if document.has_pages %}<p class="sheet-number mono">Page {{ page.n }}</p>{% endif %}
+        {% for block in blocks %}
+          {% if block.kind == 'heading' %}
+            <h2 class="doc-heading doc-heading-{{ block.level }}" data-start="{{ block.start }}" data-end="{{ block.end }}">{{ block.text }}</h2>
+          {% elif block.kind == 'item' %}
+            <p class="doc-item" data-start="{{ block.start }}" data-end="{{ block.end }}">{{ block.text }}</p>
+          {% else %}
+            <p class="doc-para" data-start="{{ block.start }}" data-end="{{ block.end }}">{{ block.text }}</p>
+          {% endif %}
+        {% endfor %}
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -22,7 +22,7 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 | Stage | What it adds | Done |
 |---|---|---|
 | 1 | Setup: accounts, settings, the look | Yes |
-| 2 | Documents and Try the demo | |
+| 2 | Documents and Try the demo | Yes |
 | 3 | Chunking and embeddings | |
 | 4 | Retrieval and Find Passages | |
 | 5 | Chat with citations | |
@@ -38,9 +38,21 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 ![Home](docs/screenshots/home.png)
 
+**Library.** Your documents, as cards in a card catalogue. The demo comes with four sample documents.
+
+![The Library](docs/screenshots/library.png)
+
+**A document.** The text, page by page, as Footnote reads it. A PDF opens in the browser; other files download as they were.
+
+![A document](docs/screenshots/document.png)
+
+**Add a document.** Upload up to 10 files at a time (PDF, Word, Markdown or text), or paste text.
+
+![Add a document](docs/screenshots/document-new.png)
+
 **Dark mode.** Choose Light, Dark or Device in Settings.
 
-![Home in dark mode](docs/screenshots/home-dark.png)
+![The Library in dark mode](docs/screenshots/library-dark.png)
 
 **Settings.** Your account, your preferences, how many questions you have left today, and deleting your account.
 
@@ -48,7 +60,19 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 **On a phone.** The menu opens from a button at the top.
 
-<img src="docs/screenshots/phone-home.png" alt="Home on a phone" width="320">
+<img src="docs/screenshots/phone-library.png" alt="The Library on a phone" width="320"> <img src="docs/screenshots/phone-document.png" alt="A document on a phone" width="320">
+
+## Documents
+
+- Footnote reads **PDF**, **Word (.docx)**, **Markdown** and **text** files, up to 5 MB each. You can also paste text.
+- It keeps the **pages** of a PDF, so an answer can say "p. 4". It drops lines that repeat on every page, like "Page 2 of 8".
+- It keeps the **shape**: headings, lists and table rows. Later, passages are cut along the headings.
+- A scanned PDF is a picture, with no text to read. Footnote says so and asks for the Word file or the text.
+- Each account can keep 40 documents and 400,000 words.
+
+## Try the Demo
+
+Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
 
 ## Accounts
 
@@ -76,5 +100,6 @@ Then open http://127.0.0.1:5018.
 | SQLAlchemy and Alembic | The database and its changes (SQLite on the computer, PostgreSQL live) |
 | Claude (Anthropic API) | Writes the answers, with citations |
 | Voyage AI | Embeddings (from stage 3) |
-| pytest | The tests (41 of them). They never use the internet. |
+| pypdf and python-docx | Read PDF and Word files |
+| pytest | The tests (97 of them). They never use the internet. |
 | Playwright | Takes the pictures for this page |
