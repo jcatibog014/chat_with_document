@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty %}
+{% from "_icons.html" import icon %}
+{% from "_doc_card.html" import doc_card %}
+{% block title %}Library - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head('Library') %}
+    <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+  {% endcall %}
+  {% if docs %}
+    <ul class="doc-grid">
+      {% for document in docs %}{{ doc_card(document) }}{% endfor %}
+    </ul>
+    <p class="room muted small">{{ plural(docs|length, 'document') }} of {{ room.documents }} · {{ used_words|number }} of {{ room.words|number }} words · files {{ '%.1f'|format(used_bytes / 1000000) }} of {{ room.file_bytes // 1000000 }} MB</p>
+  {% else %}
+    {% call empty('No Documents Yet', 'Add a PDF, Word, Markdown or text file, or paste some text. Then you can ask questions about it.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% endif %}
+{% endblock %}

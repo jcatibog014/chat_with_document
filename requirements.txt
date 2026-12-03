@@ -6,5 +6,7 @@ tzdata>=2025.1  # time zone data (Windows doesn't have it built in)
 gunicorn>=23  # the web server on Render (Linux only; locally use "flask run")
 anthropic>=0.80  # the Claude API (llm.py)
 pydantic>=2.9,<3  # the shape Claude's structured answers must have, checked in Python
+pypdf>=5,<7  # reads the text out of PDF files (parsing.py)
+python-docx>=1.1,<2  # reads .docx files (and makes the demo's sample manual)
 python-dotenv>=1  # reads ANTHROPIC_API_KEY from .env on your PC (flask does this by itself)
 pytest>=8

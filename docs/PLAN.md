@@ -181,7 +181,7 @@ Rules for every stage:
 ## Progress
 
 - [x] Stage 1: Setup (PR #1)
-- [ ] Stage 2: Documents + Try Demo
+- [x] Stage 2: Documents + Try Demo (PR #2)
 - [ ] Stage 3: Chunking & Embeddings
 - [ ] Stage 4: Retrieval + Find Passages
 - [ ] Stage 5: Chat with Citations
@@ -196,6 +196,11 @@ Rules for every stage:
 From the plan approved on 2026-12-03:
 
 - **Fonts:** headings are Source Serif 4 (copied from Akda), text is Inter, and citation tags are JetBrains Mono (a typed catalogue card); all were already in the owner's other projects, so nothing was downloaded.
-- **Try Demo** comes in stage 2 (as planned); until then the README pictures use a local reader account that `docs/take_screenshots.py` makes.
+- **Try Demo** came in stage 2, as planned: the visitor is Lia Reyes, new at Sinag Solar (made up). The README pictures are of a fresh demo.
 - **The ledger** has `service` (claude or voyage) and `what` columns from the start, so stage 3's Voyage costs count against the same daily cap.
 - **The sidebar** got its own lighter brass (`--sidebar-edge`): the page brass was only 2.85:1 on the green.
+- **PDF paragraphs** come from pypdf's *layout* mode, which keeps a blank line between paragraphs (plain mode lost them when a paragraph's last line was full). Layout mode sets columns side by side, so a page where many lines have a wide gap (`parsing.in_columns`) is read the plain way. A PDF keeps its blank pages, so page numbers match the file.
+- **Pages:** a PDF has its real pages; a Word file splits only at page breaks it was given; Markdown and text only at form feeds. Headings are kept as Markdown `#` lines (a PDF's are guessed: short, title-like lines), so stage 3 can cut passages along them. A PDF's opening heading becomes its `#` title.
+- **The originals are kept** in `document_files` (a BLOB), for "Open the PDF" (inline, so `#page=N` works later) and "Download the original". Room per account: 40 documents, 400,000 words, 40 MB (demo: 12, 60,000, 10 MB).
+- **The demo's samples** are real files run through the real parser: a 4-page PDF printed by Edge with a header and a "Page N of M" footer (to test the furniture removal), a Word file with headings, lists, two tables and page breaks, and two Markdown files. `docs/make_samples.py` makes the PDF and Word file.
+- **The upload box** is the whole drop area: with JavaScript it takes dropped files and lists the chosen names; without it, the browser's own file button shows.

@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from footnote import auth, create_app, db
+from footnote import auth, create_app, db, seed
 from footnote.models import User
 
 # Tests use a fresh SQLite file per test. To check everything on PostgreSQL
@@ -26,6 +26,7 @@ def fast_passwords(monkeypatch):
 
     quick = partial(generate_password_hash, method="pbkdf2:sha256:1000")
     monkeypatch.setattr(auth, "generate_password_hash", quick)
+    monkeypatch.setattr(seed, "generate_password_hash", quick)
 
 
 def make_app(tmp_path, **config):
@@ -117,6 +118,17 @@ def admin(app):
     """A logged-in admin. Returns (client, user id)."""
     user_id = make_user(app, "boss", "Ana Reyes", is_admin=True)
     return browser(app, user_id), user_id
+
+
+@pytest.fixture
+def demo(app):
+    """A logged-in demo visitor (Try the demo). Returns (client, user id)."""
+    client = browser(app)
+    response = post(client, "/demo")
+    assert response.status_code == 302, response.status_code
+    with client.session_transaction() as session:
+        user_id = session["user_id"]
+    return client, user_id
 
 
 def is_logged_in(client):

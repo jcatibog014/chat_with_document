@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field, textarea %}
+{% from "_icons.html" import icon %}
+{% block title %}Add a Document - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Add a Document', back=url_for('documents.index'), back_label='Library') }}
+  <div class="new-doc">
+    <section class="card catalog-card">
+      <h2>Upload Files</h2>
+      <form method="post" enctype="multipart/form-data" class="stack">
+        {{ csrf() }}<input type="hidden" name="action" value="upload">
+        <label class="drop-box{% if errors.files %} has-error{% endif %}" data-drop-box>
+          {{ icon('upload', 28) }}
+          <span class="drop-words"><strong>Choose files<span class="js-only"> or drop them here</span></strong> <span class="muted">PDF, Word (.docx), Markdown (.md) or text (.txt). Up to {{ max_files }} at a time, {{ max_mb }} MB each.</span></span>
+          <span class="drop-chosen" data-drop-chosen hidden></span>
+          <input type="file" name="files" multiple accept=".pdf,.docx,.md,.markdown,.txt" required{% if errors.files %} aria-invalid="true" aria-describedby="files-error"{% endif %}>
+        </label>
+        {% if errors.files %}<p class="field-error" id="files-error">{{ errors.files }}</p>{% endif %}
+        <p class="muted small">A scanned PDF is a picture of the page and has no text to read: upload the Word file instead, or paste the text.</p>
+        <div class="form-actions"><button class="button" type="submit">{{ icon('upload') }} Add the files</button></div>
+      </form>
+    </section>
+    <section class="card catalog-card">
+      <h2>Paste Text</h2>
+      <form method="post" class="stack">
+        {{ csrf() }}<input type="hidden" name="action" value="paste">
+        {{ field('title', 'Title', form.get('title'), hint='Optional: the first heading is used', attrs='maxlength="160"') }}
+        {{ textarea('text', 'Text', form.get('text'), errors.text, hint='Markdown headings (# Title) and lists (- item) are understood', attrs='required') }}
+        <div class="form-actions"><button class="button" type="submit">{{ icon('plus') }} Add the text</button></div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

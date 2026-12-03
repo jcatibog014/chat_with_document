@@ -1,0 +1,37 @@
+"""The demo's sample library: four documents of Sinag Solar, a MADE-UP solar company.
+
+Honest on purpose: every document here is labelled Sample on every page. But
+they go through the REAL code: each file is read by parsing.parse_upload, just
+like an upload, and saved with its original bytes, so "Open the PDF" and
+"Download the original" work in the demo too.
+
+The files live in footnote/samples/. The PDF and the Word file are made by
+docs/make_samples.py; the two Markdown files are written by hand.
+"""
+from datetime import timedelta
+from pathlib import Path
+
+from . import documents, parsing
+
+SAMPLES = Path(__file__).resolve().parent / "samples"
+
+# (file, title, added this many days ago). The newest comes first in the library.
+LIBRARY = [
+    ("sinag-staff-handbook.pdf", "Sinag Solar Staff Handbook", 6),
+    ("sb5-home-battery-manual.docx", "SB-5 Home Battery User Manual", 5),
+    ("customer-faq.md", "Sinag Solar Customer FAQ", 3),
+    ("q3-planning-notes.md", "Q3 2026 Planning Meeting Notes", 1),
+]
+
+
+def sample_file(name):
+    return (SAMPLES / name).read_bytes()
+
+
+def fill(s, me, moment):
+    for name, title, days in LIBRARY:
+        data = sample_file(name)
+        parsed = parsing.parse_upload(name, data)
+        document = documents.save(s, me, parsed, title=title, source_name=name, data=data, sample=True)
+        document.created_at = document.updated_at = moment - timedelta(days=days)
+    s.flush()
