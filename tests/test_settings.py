@@ -1,0 +1,46 @@
+"""Settings: your name and time zone, a new recovery code, and deleting your account."""
+from footnote import db
+from footnote.models import User
+
+from .conftest import is_logged_in, post, text
+
+
+def test_saving_the_account(app, user):
+    client, user_id = user
+    response = post(client, "/settings/account", {"action": "account", "name": "  Maria   S. "})
+    assert response.location.endswith("/settings/account")
+    response = post(client, "/settings/preferences", {"action": "preferences", "time_zone": "Asia/Tokyo"})
+    assert response.location.endswith("/settings/preferences")
+    with app.app_context():
+        me = db.session().get(User, user_id)
+        assert (me.name, me.time_zone) == ("Maria S.", "Asia/Tokyo")
+    bad = post(client, "/settings/preferences", {"action": "preferences", "time_zone": "Mars/Base"})
+    assert bad.status_code == 400 and "Choose a time zone from the list." in text(bad)
+
+
+def test_a_new_recovery_code(user):
+    client, _ = user
+    response = post(client, "/settings", {"action": "recovery"})
+    assert response.location.endswith("/recovery-code")
+    assert "Your old recovery code no longer works." in text(client.get("/recovery-code"))
+
+
+def test_deleting_the_account_needs_the_username(app, user):
+    client, user_id = user
+    wrong = post(client, "/settings", {"action": "delete", "confirm_username": "someone"})
+    assert wrong.status_code == 400
+    post(client, "/settings", {"action": "delete", "confirm_username": "Maria"})
+    with app.app_context():
+        assert db.session().get(User, user_id) is None
+    assert not is_logged_in(client)
+
+
+def test_settings_has_a_page_for_each_part(user):
+    client, _ = user
+    for name, heading in [("account", "Account"), ("preferences", "Preferences"), ("usage", "Plan and Usage"),
+                          ("danger", "Danger Zone")]:
+        page = text(client.get(f"/settings/{name}"))
+        assert f'href="/settings/{name}" aria-current="page"' in page and heading in page, name
+    assert client.get("/settings/nothing").status_code == 404
+    assert "Delete Your Account" in text(client.get("/settings/danger"))
+    assert "Delete Your Account" not in text(client.get("/settings/account"))
