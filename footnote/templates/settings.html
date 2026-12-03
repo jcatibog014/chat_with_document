@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field %}
+{% from "_icons.html" import icon %}
+{% set titles = {'account': 'Account', 'preferences': 'Preferences', 'usage': 'Plan and Usage', 'danger': 'Danger Zone'} %}
+{% block title %}{{ titles[page] }} - Settings - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Settings') }}
+  <div class="settings-layout">
+    {% include "_settings_menu.html" %}
+
+    <div class="settings-panel">
+      <h2 class="settings-title">{{ titles[page] }}</h2>
+
+      {% if page == 'account' %}
+        <section class="card" id="account">
+          <h3>Your Name</h3>
+          {% if g.user.is_demo %}
+            <p class="muted">You are {{ g.user.display_name }}, the demo's sample reader. The demo can't change its account.</p>
+          {% else %}
+            <p class="muted">You log in as <strong>{{ g.user.username }}</strong>.</p>
+            <form method="post" class="stack">
+              {{ csrf() }}<input type="hidden" name="action" value="account">
+              {{ field('name', 'Your name', form.get('name', g.user.name or ''), errors.get('name'), hint='Optional', attrs='maxlength="80" autocomplete="name"') }}
+              <div class="form-actions"><button class="button" type="submit" data-watch-changes>Save changes</button></div>
+            </form>
+          {% endif %}
+        </section>
+        {% if not g.user.is_demo %}
+        <section class="card" id="password">
+          <h3>Password</h3>
+          <form method="post" class="stack">
+            {{ csrf() }}<input type="hidden" name="action" value="password">
+            {{ field('current_password', 'Current password', type='password', error=errors.get('current_password'), attrs='required autocomplete="current-password"') }}
+            {{ field('new_password', 'New password', type='password', error=errors.get('new_password'), hint='At least 8 characters', attrs='required autocomplete="new-password"') }}
+            {{ field('confirm_password', 'New password again', type='password', attrs='required autocomplete="new-password"') }}
+            <div class="form-actions"><button class="button" type="submit">Change password</button></div>
+          </form>
+        </section>
+        <section class="card" id="recovery">
+          <h3>Recovery Code</h3>
+          <div class="row-between">
+            <p class="muted">Lost your recovery code? Get a new one. The old one stops working.</p>
+            <form method="post" data-confirm="Make a new recovery code? The old one will stop working.">
+              {{ csrf() }}<input type="hidden" name="action" value="recovery">
+              <button class="button button-quiet" type="submit">New recovery code</button>
+            </form>
+          </div>
+        </section>
+        {% endif %}
+        <section class="card" id="log-out">
+          <h3>{{ 'Leave the Demo' if g.user.is_demo else 'Log Out' }}</h3>
+          <div class="row-between">
+            <p class="muted">{{ 'Your sample account stays for 24 hours.' if g.user.is_demo else 'Log out on this device.' }}</p>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              {{ csrf() }}<button class="button button-quiet" type="submit">{{ 'Leave the demo' if g.user.is_demo else 'Log out' }}</button>
+            </form>
+          </div>
+        </section>
+
+      {% elif page == 'preferences' %}
+        <section class="card" id="time-zone">
+          <h3>Time Zone</h3>
+          <form method="post" class="stack">
+            {{ csrf() }}<input type="hidden" name="action" value="preferences">
+            <label class="field{% if errors.get('time_zone') %} has-error{% endif %}">
+              <span class="field-label">Time zone <span class="hint">Dates on every page use it</span></span>
+              <select name="time_zone">
+                {% set current = form.get('time_zone', g.user.time_zone) %}
+                {% for zone in zones %}<option value="{{ zone }}"{% if zone == current %} selected{% endif %}>{{ zone }}</option>{% endfor %}
+              </select>
+              {% if errors.get('time_zone') %}<p class="field-error">{{ errors.get('time_zone') }}</p>{% endif %}
+            </label>
+            <div class="form-actions"><button class="button" type="submit" data-watch-changes>Save changes</button></div>
+          </form>
+        </section>
+        <section class="card" id="appearance" data-theme-settings>
+          <h3>Appearance</h3>
+          <fieldset class="segmented">
+            <legend class="field-label">Theme</legend>
+            <label><input type="radio" name="theme" value="system"> <span>Device</span></label>
+            <label><input type="radio" name="theme" value="light"> <span>Light</span></label>
+            <label><input type="radio" name="theme" value="dark"> <span>Dark</span></label>
+          </fieldset>
+          <p class="muted small">The theme changes at once and is kept in this browser.</p>
+          <p class="muted no-js-only">Turn on JavaScript to choose a theme. Without it, the site follows your device.</p>
+        </section>
+
+      {% elif page == 'usage' %}
+        <section class="card">
+          <h3>Your Questions</h3>
+          {% if practice %}
+            <p>{{ APP_NAME }} is in <strong>practice mode</strong> (there is no Claude API key), so everything is free and there are no limits.</p>
+          {% elif questions_left is none %}
+            <p>You are the admin: only the site's daily spending limit holds you.</p>
+          {% else %}
+            <p class="turns"><strong>{{ questions_left }}</strong> of {{ per_day }} left today</p>
+            {% set used = per_day - questions_left %}
+            <div class="turn-bar" role="img" aria-label="{{ used }} of {{ per_day }} used">{% for i in range(per_day) %}<span class="{{ 'is-used' if i < used else '' }}"></span>{% endfor %}</div>
+            <p class="muted">They start again tomorrow at 8 AM (Manila time).</p>
+          {% endif %}
+          <p class="muted">One question asked in a chat is one turn. Claude in use: {{ model_label }}.</p>
+        </section>
+        <section class="card">
+          <h3>Plan</h3>
+          <p class="muted">{{ APP_NAME }} is free: there is no paid plan and nothing to pay. The limits keep the site's costs small.</p>
+        </section>
+
+      {% elif page == 'danger' %}
+        <section class="card danger-card" id="delete-account">
+          <h3>Delete Your Account</h3>
+          {% if g.user.is_demo %}
+            <p class="muted">The demo is deleted by itself after 24 hours.</p>
+          {% else %}
+            <p class="muted">This deletes your account and every document, chat and test set in it, for good.</p>
+            <form method="post" class="stack" data-confirm="Delete your account and everything in it? This can't be undone.">
+              {{ csrf() }}<input type="hidden" name="action" value="delete">
+              {{ field('confirm_username', 'Type your username to confirm', error=errors.get('confirm_username'), attrs='required autocomplete="off" autocapitalize="none"') }}
+              <div class="form-actions"><button class="button button-danger" type="submit">Delete my account</button></div>
+            </form>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% for t in page_templates %}{% include t %}{% endfor %}
+    </div>
+  </div>
+{% endblock %}

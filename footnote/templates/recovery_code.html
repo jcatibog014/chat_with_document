@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Your Recovery Code - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  <div class="recovery card">
+    <h1>Your Recovery Code</h1>
+    <p>{% if reason == 'signup' %}Your account is ready.{% elif reason == 'forgot' %}Your new password is set, and your old recovery code no longer works.{% else %}Your old recovery code no longer works.{% endif %}
+       Write this code down or keep it in a password manager. If you forget your password, it is the only way back in.</p>
+    <div class="code-row">
+      <input class="recovery-code" id="recovery-code" type="text" value="{{ code }}" readonly aria-label="Recovery code">
+      <button class="button button-quiet" type="button" data-copy="recovery-code" hidden>{{ icon('copy') }} Copy</button>
+    </div>
+    <p class="muted">We only keep a scrambled copy, so we can't show it again.</p>
+    <div class="form-actions"><a class="button" href="{{ url_for('home.index') }}">I've saved it</a></div>
+  </div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field %}
+{% block title %}New Password - {{ APP_NAME }}{% endblock %}
+{% block body_class %}welcome-page{% endblock %}
+{% block layout %}
+  <main class="welcome" id="main">
+    {% include "_welcome_brand.html" %}
+    <div class="card welcome-card catalog-card">
+      <h1>New Password</h1>
+      <p class="muted">Use the recovery code you got when you made your account. You'll get a new code after this.</p>
+      <form method="post" action="{{ url_for('auth.forgot') }}" class="stack">
+        {{ csrf() }}
+        {{ field('username', 'Username', username, attrs='autocomplete="username" required autocapitalize="none"') }}
+        {{ field('code', 'Recovery code', error=errors.code, attrs='required autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKMN-PQRS"') }}
+        {{ field('new_password', 'New password', type='password', error=errors.new_password, hint='At least 8 characters', attrs='autocomplete="new-password" required') }}
+        {{ field('confirm_password', 'New password again', type='password', attrs='autocomplete="new-password" required') }}
+        <button class="button button-block" type="submit">Set the new password</button>
+      </form>
+      <p class="welcome-links"><a href="{{ url_for('auth.login') }}">Back to Log In</a></p>
+    </div>
+  </main>
+{% endblock %}

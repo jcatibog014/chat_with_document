@@ -1,0 +1,201 @@
+# Footnote: Chat with Your Documents (the Plan)
+
+"Every answer, with its source."
+
+## Context
+
+The user wants a new learning project: upload documents, ask questions, and get answers built from the relevant passages, with citations. The skills to practise are **embeddings, RAG, retrieval and evaluations**. It follows the same pattern as their other Workspace projects (Flask, SQLAlchemy + Alembic, pytest, Render + Neon, owner/admin + Try Demo). The closest earlier project is **Swak** (`Documents\Workspace\AI_resume_job_matcher`). Most of the base is ported from it: accounts, demo, Claude wrapper, parsing, Lab, look tokens, deploy.
+
+What the user chose:
+- **Embeddings:** Voyage AI. Tests and the demo use a built-in practice embedder that needs no key.
+- **Accounts:** open sign-up with a recovery code, per-user daily limits and a site-wide cost cap; admin via `create-owner`; per-visitor Try Demo.
+- **Extras:** all four groups (Source Viewer, Retrieval Lab, Evaluation Suite, Collections & Sharing).
+- **Look:** "Library card": warm paper page, dark green ink, brass accent, citations shown as small catalogue-card tags.
+- **Name:** Footnote.
+- **PRs:** one PR per stage, stopping for the user's review and merge after each. This differs from Swak. Before starting each stage, check `git log origin/main..` so that commits from a merged branch don't get left behind.
+- **Repo:** `github.com/jcatibog014/chat_with_document` (exists, README only). Clone it to `C:\Users\USER\Documents\Workspace\chat_with_document`.
+
+Fixed names: package `footnote`, local port **5018**, `SESSION_COOKIE_NAME="footnote_session"`, Render service `footnote`.
+
+## How an Answer Works (the RAG pipeline)
+
+1. **Parse.** PDF, DOCX, TXT, MD or pasted text become pages of text. Character offsets and page numbers are kept for each page.
+2. **Chunk.** A *chunk set* is one way of cutting the documents: a strategy plus a size plus an overlap. There are three strategies:
+   - `paragraph`: heading-aware; the default.
+   - `fixed`: a fixed token window with overlap.
+   - `sentence-window`.
+
+   Each chunk stores its document, page, `start_char` / `end_char`, heading path and text. It also stores its sentences with their offsets, which the citations need.
+3. **Embed.** `embeddings.py` defines an `Embedder` interface with two kinds:
+   - `VoyageEmbedder`: the `voyageai` package with `input_type="document"`/`"query"`, batched, every token counted in the ledger.
+   - `PracticeEmbedder`: deterministic hashed words plus character trigrams, 256 dimensions, normalised. Retrieval with it really works, so tests and the demo behave sensibly.
+
+   Each chunk set records its embedder model and dimension. A query is always embedded with the same model as the chunk set it searches. Vectors are stored as float32 BLOBs. Indexing runs as a background job with a progress bar (the `runs.launch()` thread pattern), and re-indexing is supported.
+4. **Retrieve.** `retrieval.py` has four parts, all tested on small toy corpora:
+   - **Vector:** numpy cosine over the collection's chunks. This is the same code on SQLite and Postgres. With a cap of about 5,000 chunks per user it stays fast, and pgvector is noted as a later option.
+   - **Keyword:** BM25 written by hand (tokenise, idf, k1/b), the same on both databases.
+   - **Hybrid:** Reciprocal Rank Fusion (k=60) of the two lists.
+   - **Optional rerank:** Voyage `rerank` model, or a practice reranker based on word overlap.
+
+   Each hit keeps all of its scores, which the "Why this passage" panel shows.
+5. **Answer with citations.** Claude gets the top-k chunks as **`search_result` content blocks with `citations: {enabled: true}`**:
+   - Each block has `source` = document title plus page and `title` = the heading.
+   - **Each sentence is its own text block**, so a citation points to exact sentences that can be highlighted.
+   - Citations can't be combined with structured outputs, so this call is plain text.
+   - The answer is streamed to the page (`beta.messages.stream`, SSE through Flask `stream_with_context`), and the citations are rendered when it ends.
+   - The `search_result_location` citations are mapped back to chunk id + sentence range → catalogue-card tags `[1] Handbook, p. 4`.
+6. **Follow-ups.** A short structured-output call (low effort) rewrites the latest question plus the chat history into a standalone search query, and the rewrite is shown under the question. History is sent back as plain assistant text, with no `citations` in user turns (API 2026-10-21 rule).
+7. **Abstain.** If no hit passes a score floor, or Claude finds nothing, the answer is "The documents don't say", with the closest passages shown. The system prompt treats passages as untrusted data and never as instructions (prompt-injection guard).
+
+Claude settings:
+- Model `claude-opus-5-5` with `betas=["server-side-fallback-2026-07-01"]` and `fallbacks="default"`. Tell the user this is on.
+- Effort set explicitly: chat `medium`, query rewrite and judge `low`. The admin can change them in Settings.
+- `check_stop()` handles refusals and `max_tokens`.
+- Top-level `cache_control` auto-caching for multi-turn chats.
+- Money in micro-dollars. `pricing.py` adds Voyage embed and rerank prices; check Voyage's current model names and prices at build time.
+
+**Practice mode** (no key) uses `FakeClaude`. Its chat answer is *extractive*: it picks the best-matching sentences from the given search results and returns them with real citation objects. The whole pipeline therefore runs end to end without keys.
+
+## Ported from Swak (reuse, don't rewrite)
+
+| Swak file | Footnote use |
+|---|---|
+| `swak/__init__.py` | app factory, CSP, headers, `/healthz` (port 5018, own cookie) |
+| `swak/auth.py` | sign-up, recovery code, CSRF, `login_required`, `admin_required`, `not_for_demo`, `create-owner` |
+| `swak/db.py`, `models.py` base, `migrations/env.py`, `alembic.ini` | DB, `upgrade_db` (FK-off on SQLite), `PlainNumberLoader`, sqlite_autoincrement on users |
+| `swak/llm.py`, `pricing.py`, `budget.py`, `limits.py` | Claude wrapper + FakeClaude, caps and ledger. Extended with `stream_answer()` for citations, and Voyage costs in the ledger |
+| `swak/runs.py` | background `launch()`, stale-run expiry, versioned `prompts/v1/*.md` |
+| `swak/parsing.py` | PDF/DOCX/TXT reading and limits. The resume-only parts are dropped (sections, PII hiding); pages and char offsets are kept |
+| `swak/documents.py` | `save`/`load` (404 for others' documents) |
+| `swak/seed.py`, `views/demo.py`, `demo_samples.py` | Try Demo, purge, MAX_DEMOS, `sample=True` labels |
+| `swak/tokens.py` | signed share links |
+| `swak/views/settings.py` + `settings.html` | Settings master-detail with `sections`/`handlers` plug-ins |
+| `swak/cli.py` | `try-claude`; new `try-voyage` |
+| `swak/builder.py` (Word/PDF download) | chat export |
+| `tests/conftest.py`, `test_look.py`, `test_migrations.py`, `test_readme.py`, `test_demo.py` | fixtures and guard tests |
+| `docs/take_screenshots.py`, `docs/make_icons.py`, `AGENTS.md` layout, `render.yaml` | docs and deploy |
+
+New dependencies: `voyageai`, `numpy`.
+
+## Pages
+
+The sidebar has:
+- **Library:** documents and collections.
+- **Chats.**
+- **Find Passages:** search only.
+- **Lab:** Retrieval Lab plus the Evaluation Suite.
+- **Settings.**
+
+Admin pages are by role. Log out and the theme switch live in Settings. There are no subtitle lines under page titles. Phone view comes with every stage.
+
+## Data (main tables)
+
+`users`, `rate_limits`, `settings`, `usage_ledger`, `runs`, `run_issues`
+
+- `documents` (kind, title, pages, words, sample)
+- `doc_pages` (document, n, text, start_char)
+- `collections`, `collection_documents` (many-to-many)
+- `chunk_sets` (strategy, size, overlap, embed_model, dims, status, progress)
+- `chunks` (chunk_set, document, page, start/end char, heading, text, tokens, embedding BLOB)
+- `chunk_sentences`
+- `chats` (scope: all / collection / chosen docs; chunk_set; share token nonce)
+- `messages` (role, text, rewritten_query, settings used, cost)
+- `citations` (message, chunk, sentence range, cited_text, n)
+- `retrieval_hits` (message, chunk, rank, vector/keyword/fused/rerank scores)
+- `feedback`
+- `test_sets`, `test_cases`: question; gold = document + quote, **so a gold item survives re-chunking**; expected answer notes; `unanswerable` flag; source = written / generated.
+- `eval_runs`, `eval_results`
+
+Every foreign key to a parent that is deleted in bulk gets an index that starts with that column (Swak's guard test).
+
+## Stages (one PR each, stop for review after each)
+
+1. **Setup** (branch `stage-1-setup`):
+   - Clone the repo.
+   - Port the app factory, DB, auth, recovery code, `create-owner`, Settings, limits and ledger.
+   - Library card look: CSS tokens light + dark, self-hosted serif headings + sans body, contrast tests.
+   - A drawn SVG logo (a dagger † footnote mark on a catalogue card) plus icons.
+   - Home page, `AGENTS.md` + `CLAUDE.md`, `docs/PLAN.md` (this plan plus "Where the Build Differs"), README, tests.
+2. **Documents:**
+   - Upload PDF/DOCX/TXT/MD and paste text. Page-aware parsing with limits: per file, per user count and total words.
+   - Library list, a document page (text by page), rename and delete.
+   - **Try Demo** starts here: demo visitor with fictional sample documents, all labelled Sample. The samples are a staff handbook PDF (made once by `docs/make_samples.py`), a product manual DOCX and a few Markdown notes.
+3. **Chunking & Embeddings:**
+   - Chunkers, the `Embedder` interface (Voyage + Practice), chunk sets, a background indexing job with progress, Voyage costs in the ledger and caps.
+   - `flask --app footnote try-voyage`.
+   - The demo comes pre-indexed with the practice embedder.
+4. **Retrieval + Find Passages:** vector, BM25, hybrid RRF, rerank, score floor. The Find Passages page shows ranked passages with every score. The demo gets sample searches.
+5. **Chat with Citations:**
+   - Chats and scope, follow-up query rewrite, `search_result` citations, SSE streaming, citation tags, abstain rule, injection-safe prompt.
+   - Per-user daily question limits plus the site cap, feedback thumbs, `try-claude`.
+   - Demo chats come from real retrieval plus a scripted FakeClaude, labelled Sample. The demo also gets a few real Claude questions a day when a key is set.
+6. **Source Viewer + Collections:**
+   - A citation opens the document at the highlighted sentences, on the right page. "Open original PDF at page N" uses the browser viewer with `#page=N`.
+   - "Why this passage" panel with all scores.
+   - Collections (many-to-many) and a chat scope picker.
+7. **Retrieval Lab:**
+   - Compare up to 3 settings side by side on one question: search mode, chunk set, top-k, rerank on/off. It shows overlap, timings and cost.
+   - Build an alternate chunk set (embedding cost shown first, limited per day).
+8. **Evaluation Suite:**
+   - Test sets per collection, cases written by hand or generated by Claude from random chunks (structured output). Generated cases are reviewed before they are kept.
+   - **Retrieval runs** (free, no Claude): hit@k / recall@k, MRR, nDCG@k for each setting, with a comparison table.
+   - **Answer runs** (Claude + judge at low effort):
+     - citation accuracy: does a cited passage contain the gold quote?
+     - groundedness: does every sentence have a citation, and does the judge confirm the citation supports it?
+     - correct abstention on unanswerable cases
+     - correctness against the expected notes, judged against a rubric
+   - Cost estimate before each run, run history, compare two runs, drill-down per question.
+   - Admin overview: Swak's Quality Lab Runs/Problems for Claude calls.
+   - Charts follow the dataviz skill and its validator.
+   - The demo gets a sample test set plus two sample runs, so comparisons show a difference.
+9. **Sharing & Export:**
+   - Export a chat with its sources as Markdown, Word or PDF.
+   - Read-only share link (HMAC token, revocable). It shows only the chat and the cited passages, never the whole documents.
+   - Demo samples for both.
+10. **Go-live prep:**
+    - `render.yaml` with `upgrade-db` before gunicorn: one gthread worker, which keeps SSE working.
+    - `docs/DEPLOY.md` in simple English: Neon + Render Blueprint `footnote`, `create-owner` from the PC, keys.
+    - README with every feature and screenshots (`docs/take_screenshots.py`).
+    - The test that every demo page shows an example.
+
+Rules for every stage:
+- Add sample data for each new feature in the same PR.
+- Retake the changed README screenshots.
+- Title Case headings, sentence-case buttons, toasts for messages, no emoji, phone view checked at 390px and 320px.
+
+## Verification (each stage)
+
+- `pytest` (SQLite). The suite runs with no keys, using FakeClaude and the PracticeEmbedder. The pipeline gets unit tests:
+  - chunk offsets rebuild the source text
+  - BM25/RRF give known rankings
+  - citation mapping returns the right chunk and sentences
+  - metrics (recall@k, MRR, nDCG) are checked against hand-worked examples
+- Run the app with `flask --app footnote run --port 5018 --debug` and walk through the stage's pages as the demo and as a new user. Check the stream, the citation click → highlight, and the phone width.
+- Real services, as the user's steps (paid, only with their OK):
+  - put `VOYAGE_API_KEY` in `.env`, then run `try-voyage`
+  - run `ant auth login` or set `ANTHROPIC_API_KEY`, then `try-claude --case handbook` (a few cents)
+  - after stage 8, run one answer eval on the demo test set
+- Not covered: PostgreSQL runs (the user can run the suite on an empty Neon branch), and the real Voyage/Claude calls until the user adds keys.
+
+
+## Progress
+
+- [x] Stage 1: Setup (PR #1)
+- [ ] Stage 2: Documents + Try Demo
+- [ ] Stage 3: Chunking & Embeddings
+- [ ] Stage 4: Retrieval + Find Passages
+- [ ] Stage 5: Chat with Citations
+- [ ] Stage 6: Source Viewer + Collections
+- [ ] Stage 7: Retrieval Lab
+- [ ] Stage 8: Evaluation Suite
+- [ ] Stage 9: Sharing & Export
+- [ ] Stage 10: Go-live prep
+
+## Where the Build Differs
+
+From the plan approved on 2026-12-03:
+
+- **Fonts:** headings are Source Serif 4 (copied from Akda), text is Inter, and citation tags are JetBrains Mono (a typed catalogue card); all were already in the owner's other projects, so nothing was downloaded.
+- **Try Demo** comes in stage 2 (as planned); until then the README pictures use a local reader account that `docs/take_screenshots.py` makes.
+- **The ledger** has `service` (claude or voyage) and `what` columns from the start, so stage 3's Voyage costs count against the same daily cap.
+- **The sidebar** got its own lighter brass (`--sidebar-edge`): the page brass was only 2.85:1 on the green.

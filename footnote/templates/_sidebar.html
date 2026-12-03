@@ -1,0 +1,38 @@
+{% from "_icons.html" import logo, icon %}
+{% from "_macros.html" import avatar %}
+{% set page = request.endpoint or '' %}
+{% set section = page.split('.')[0] %}
+{# One menu entry. It shows only once its part of the app exists (later stages add them). #}
+{% macro link(endpoint, label, icon_name, here) %}
+  {% if has_page(endpoint) %}
+  <li><a href="{{ url_for(endpoint) }}"{% if here %} aria-current="page"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
+  {% endif %}
+{% endmacro %}
+<aside class="sidebar">
+  <div class="sidebar-top">
+    <a class="logo" href="{{ url_for('home.index') }}">{{ logo(34) }} <span>{{ APP_NAME }}</span></a>
+    {% if g.user.is_demo %}<span class="demo-tag" title="A sample account, deleted after 24 hours.">Demo</span>{% endif %}
+    <button class="menu-button" type="button" data-menu-button aria-expanded="false" aria-controls="side-nav" aria-label="Menu" hidden>
+      {{ icon('menu', 22) }}
+    </button>
+  </div>
+  <div class="sidebar-menu" id="side-nav">
+    <nav aria-label="Main">
+      <ul class="side-links">
+        {{ link('home.index', 'Home', 'home', section == 'home') }}
+        {{ link('documents.index', 'Library', 'library', section in ('documents', 'collections')) }}
+        {{ link('chats.index', 'Chats', 'chat', section == 'chats') }}
+        {{ link('search.index', 'Find Passages', 'passage', section == 'search') }}
+        {{ link('lab.index', 'Lab', 'lab', section == 'lab') }}
+        {% if g.user.is_admin %}
+        {{ link('admin.index', 'Admin', 'admin', section == 'admin') }}
+        {% endif %}
+        {{ link('settings.index', 'Settings', 'settings', section == 'settings') }}
+      </ul>
+    </nav>
+    <a class="sidebar-foot" href="{{ url_for('settings.index') }}">
+      {{ avatar(g.user) }}
+      <span class="who"><span>{{ g.user.display_name }}</span><small>{{ 'Demo account' if g.user.is_demo else '@' ~ g.user.username }}</small></span>
+    </a>
+  </div>
+</aside>

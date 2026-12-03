@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_icons.html" import icon %}
+{% block title %}Home - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Hello, ' ~ g.user.first_name) }}
+  {# Three catalogue cards: the three steps. Each step shows its button once that part of the app exists. #}
+  <ol class="steps">
+    <li class="step">
+      <span class="step-number" aria-hidden="true">1</span>
+      <h2>Add Your Documents</h2>
+      <p>Upload PDF, Word, text or Markdown files, or paste text. {{ APP_NAME }} cuts them into passages and indexes them.</p>
+      {% if has_page('documents.new') %}<a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>{% endif %}
+    </li>
+    <li class="step">
+      <span class="step-number" aria-hidden="true">2</span>
+      <h2>Ask a Question</h2>
+      <p>Ask in your own words. {{ APP_NAME }} finds the passages that answer it, and Claude answers from those passages only.</p>
+      {% if has_page('chats.new') %}<a class="button" href="{{ url_for('chats.new') }}">{{ icon('chat') }} Start a chat</a>{% endif %}
+    </li>
+    <li class="step">
+      <span class="step-number" aria-hidden="true">3</span>
+      <h2>Check the Sources</h2>
+      <p>Every sentence of an answer points to the passage it came from. Open it to see the words, marked in the document.</p>
+      {% if has_page('search.index') %}<a class="button button-quiet" href="{{ url_for('search.index') }}">{{ icon('passage') }} Find passages</a>{% endif %}
+    </li>
+  </ol>
+  {% for panel in home_panels or [] %}{% include panel %}{% endfor %}
+{% endblock %}
