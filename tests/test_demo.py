@@ -4,7 +4,7 @@ import pytest
 from footnote import db
 from footnote.models import Document
 
-from .conftest import text
+from .conftest import text, words
 
 
 def demo_documents(app, user_id):
@@ -32,8 +32,8 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/settings/account",
-                                 "/settings/usage"])
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/search",
+                                 "/settings/account", "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -79,3 +79,25 @@ def test_every_demo_document_has_passages_to_see(app, demo):
     for document in demo_documents(app, user_id).values():
         page = text(client.get(f"/documents/{document.id}/passages"))
         assert "No. 1" in page and "Vector" in page and "No Passages Yet" not in page
+
+
+def test_find_passages_opens_with_an_example_search(app, demo):
+    client, _ = demo
+    page = words(client.get("/search"))
+    assert "Example" in page and "How many vacation days do I get?" in page
+    assert "Vacation Leave" in page and "Sinag Solar Staff Handbook" in page
+    assert "free" in page
+
+
+@pytest.mark.parametrize("question, heading", [
+    ("What does a red light on the battery mean?", "The Status Light"),
+    ("When is the Cebu warehouse opening?", "Action Items"),
+    ("Can I sell extra power back to the grid?", "Can I sell extra power back to the grid?"),
+])
+def test_every_example_search_finds_its_answer_first(app, demo, question, heading):
+    client, _ = demo
+    response = client.get("/search", query_string={"q": question})
+    page = text(response)
+    first = page.index('class="result-rank"')
+    assert heading in page[first:first + 1500] and "Example" not in page
+    assert "No passage is a close match" not in page

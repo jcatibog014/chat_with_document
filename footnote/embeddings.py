@@ -40,6 +40,9 @@ BATCH_TOKENS = 100_000
 STOP_WORDS = set("""a an and are as at be been but by can do for from has have if in into is it its may must not of
 on or our so such than that the their them then there these they this to was we were what when which who will with
 you your""".split())
+# Question words say how something is asked, not what about: "How many vacation days do I get?"
+# is about vacation days. Skipped too, so questions don't match passages for their wording.
+STOP_WORDS |= set("""how many much do does did i me my get why where about tell please should would could any""".split())
 
 
 class EmbedError(Exception):

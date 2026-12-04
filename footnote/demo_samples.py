@@ -27,6 +27,14 @@ LIBRARY = [
     ("q3-planning-notes.md", "Q3 2026 Planning Meeting Notes", 1),
 ]
 
+# Example searches on Find Passages. Each is answered by one of the samples above.
+SEARCHES = [
+    "How many vacation days do I get?",
+    "What does a red light on the battery mean?",
+    "When is the Cebu warehouse opening?",
+    "Can I sell extra power back to the grid?",
+]
+
 
 def sample_file(name):
     return (SAMPLES / name).read_bytes()

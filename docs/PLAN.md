@@ -183,7 +183,7 @@ Rules for every stage:
 - [x] Stage 1: Setup (PR #1)
 - [x] Stage 2: Documents + Try Demo (PR #2)
 - [x] Stage 3: Chunking & Embeddings (PR #3)
-- [ ] Stage 4: Retrieval + Find Passages
+- [x] Stage 4: Retrieval + Find Passages
 - [ ] Stage 5: Chat with Citations
 - [ ] Stage 6: Source Viewer + Collections
 - [ ] Stage 7: Retrieval Lab
@@ -209,4 +209,10 @@ From the plan approved on 2026-12-03:
 - **Each user has one main index** in stage 3 (Library > Search Index), which every new document joins. Changing its settings rebuilds it (6 times a day with Voyage, 30 with the practice embedder); stage 7 adds other indexes to compare side by side.
 - **What is embedded** is `title / heading path` + a blank line + the passage (contextual headers), not the bare passage. A PDF's headings are all one level (no font sizes are read), so its heading path is one heading.
 - **Tokens** are estimated by `chunking.approx_tokens` (words and marks, long words twice) for sizes and cost estimates; the money uses Voyage's own count. `voyageai.count_tokens` was not used: it downloads a tokenizer.
+- **Search reads the index from memory** (stage 4): `retrieval.index_data` loads a chunk set's vectors into one numpy matrix, and its BM25 word lists, and keeps the last 4 indexes; it loads again when the passages, their vectors or a document's title change. Fine for about 5,000 passages a user; pgvector stays a later option.
+- **BM25 counts** the document's title and the heading path with the passage's words, like the embedding does. Words are lowercased and given a rough root (`embeddings.stem`).
+- **Question words are stop words** ("how", "many", "do", "I", "get"...), in BM25 and in the practice embedder too, so "How many vacation days do I get?" no longer matched the FAQ's "How much can I save?" by its wording. Practice indexes made before this still work (the question just has fewer features).
+- **The weak-match floor** is a cosine: 0.18 for the practice embedder, set from the demo (questions the samples answer scored 0.23 to 0.71; unrelated ones 0.13 to 0.16), and 0.35 for Voyage, a starting guess until real Voyage searches are measured (stage 8). Words search has no cosine, so there the best passage must hold at least half the question's words.
+- **Reranking** reads the top 20. Voyage's model is set by `VOYAGE_RERANK_MODEL` (default `rerank-2.5`). Without a key (and in the demo) a practice reranker scores 0.7 x the share of the question's words a passage has + 0.3 x the share of its word pairs.
+- **Find Passages is a GET form**, so a search has its own address. Searches that call Voyage are limited to 200 a day per account (100 for a demo) besides the daily money cap; words search and the practice embedder are free and unlimited. The filter is one document or all (collections come in stage 6).
 - **The upload box** is the whole drop area: with JavaScript it takes dropped files and lists the chosen names; without it, the browser's own file button shows.

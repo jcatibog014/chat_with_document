@@ -1,4 +1,6 @@
 """Embeddings (embeddings.py): the practice embedder, and the Voyage one with a fake Voyage."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -25,6 +27,19 @@ class FakeVoyage:
         padded = np.zeros((len(texts), output_dimension), np.float32)
         padded[:, :vectors.shape[1]] = vectors * 3  # not of length 1: the embedder must normalise
         return FakeResult(padded.tolist(), sum(len(text.split()) for text in texts))
+
+    def rerank(self, query, documents, model=None, top_k=None, truncation=True):
+        """Like voyageai's rerank: results best first, each with the passage's index. It scores
+        with the practice reranker, and counts (question words x passages) + the passages' words."""
+        from footnote import reranking
+        self.calls.append({"rerank": len(documents), "model": model, "query": query})
+        if self.fail:
+            raise self.fail
+        scores = reranking.PracticeReranker().rerank(query, documents).scores
+        order = sorted(range(len(documents)), key=lambda i: -scores[i])
+        results = [SimpleNamespace(index=i, document=documents[i], relevance_score=scores[i]) for i in order]
+        tokens = len(query.split()) * len(documents) + sum(len(text.split()) for text in documents)
+        return SimpleNamespace(results=results, total_tokens=tokens)
 
 
 @pytest.fixture
