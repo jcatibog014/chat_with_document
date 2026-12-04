@@ -8,5 +8,7 @@ anthropic>=0.80  # the Claude API (llm.py)
 pydantic>=2.9,<3  # the shape Claude's structured answers must have, checked in Python
 pypdf>=5,<7  # reads the text out of PDF files (parsing.py)
 python-docx>=1.1,<2  # reads .docx files (and makes the demo's sample manual)
+numpy>=2,<3  # vectors: the embeddings and the cosine search (embeddings.py)
+voyageai>=0.3,<1  # Voyage AI embeddings and reranking
 python-dotenv>=1  # reads ANTHROPIC_API_KEY from .env on your PC (flask does this by itself)
 pytest>=8

@@ -39,6 +39,7 @@ def make_app(tmp_path, **config):
         "BASE_URL": "http://localhost",
         # Never the real Claude, Voyage or the internet in tests: the practice stand-ins answer instead.
         "ANTHROPIC_API_KEY": "",
+        "VOYAGE_API_KEY": "",
         **config,
     })
     with app.app_context():

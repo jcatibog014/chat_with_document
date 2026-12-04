@@ -7,7 +7,7 @@
     <a class="button button-quiet button-small" href="{{ url_for('documents.index') }}">See all {{ icon('arrow', 16) }}</a>
   </div>
   <ul class="doc-grid">
-    {% for document in recent_documents %}{{ doc_card(document) }}{% endfor %}
+    {% for document in recent_documents %}{{ doc_card(document, passages.get(document.id)) }}{% endfor %}
   </ul>
 </section>
 {% endif %}

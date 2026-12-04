@@ -1,0 +1,5 @@
+{# The Library's two tabs. `tab` is "documents" or "index". #}
+<ul class="tabs" aria-label="Library">
+  <li><a href="{{ url_for('documents.index') }}"{% if tab == 'documents' %} aria-current="page"{% endif %}>Documents</a></li>
+  <li><a href="{{ url_for('search_index.show') }}"{% if tab == 'index' %} aria-current="page"{% endif %}>Search Index</a></li>
+</ul>

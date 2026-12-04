@@ -1,10 +1,14 @@
-"""The Library: your documents. Add (upload files or paste text), read, rename, download, delete."""
+"""The Library: your documents. Add (upload files or paste text), read, rename, download, delete,
+and see the passages each one was cut into."""
 import io
 
-from flask import Blueprint, flash, g, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, current_app, flash, g, redirect, render_template, request, send_file, url_for
+from sqlalchemy import select
 
-from .. import db, documents, parsing
+from .. import chunking, db, documents, embeddings, indexing, parsing
 from ..auth import login_required
+from ..dates import utcnow
+from ..models import Chunk, ChunkSet
 from . import home
 
 bp = Blueprint("documents", __name__)
@@ -17,8 +21,11 @@ def index():
     s = db.session()
     docs = documents.listing(s, g.user)
     count, words, size = documents.used(s, g.user)
+    main = indexing.main_set(s, current_app, g.user)
+    s.commit()
     return render_template("library.html", docs=docs, used_words=words, used_bytes=size,
-                           room=documents.room_of(g.user))
+                           room=documents.room_of(g.user), passages=indexing.passages_per_document(s, main),
+                           index=main, progress=indexing.progress(s, main), tab="documents")
 
 
 @bp.route("/documents/new", methods=["GET", "POST"])
@@ -37,7 +44,7 @@ def new():
                 errors["text"] = documents.room_problem(s, g.user, parsed)
                 if not errors["text"]:
                     document = documents.save(s, g.user, parsed, title=form["title"])
-                    s.commit()
+                    index_new(s, [document])
                     flash(f"Added {document.title}.")
                     return redirect(url_for("documents.show", document_id=document.id))
         else:
@@ -61,7 +68,7 @@ def new():
                         continue
                     added.append(documents.save(s, g.user, parsed, source_name=file.filename, data=data))
                     s.flush()
-                s.commit()
+                index_new(s, added)
                 for problem in problems:
                     flash(problem, "error")
                 if len(added) == 1 and not problems:
@@ -82,7 +89,50 @@ def show(document_id):
     s = db.session()
     document = documents.load(s, g.user, document_id)
     return render_template("document.html", document=document, pages=documents.page_blocks(document),
-                           has_file=documents.original(s, document) is not None)
+                           has_file=documents.original(s, document) is not None, tab="text",
+                           passage_count=passage_count(s, document))
+
+
+@bp.get("/documents/<int:document_id>/passages")
+@login_required
+def passages(document_id):
+    """The passages this document was cut into, in the main index, with a peek at their vectors."""
+    s = db.session()
+    document = documents.load(s, g.user, document_id)
+    main = indexing.main_set(s, current_app, g.user)
+    s.commit()
+    chunks = s.scalars(select(Chunk).where(Chunk.chunk_set_id == main.id, Chunk.document_id == document.id)
+                       .order_by(Chunk.n)).all()
+    return render_template("document_passages.html", document=document, chunks=chunks, index=main, tab="passages",
+                           has_file=documents.original(s, document) is not None, passage_count=len(chunks),
+                           peek=peek, model_label=embeddings.label(main.embed_model), blocks_of=parsing.blocks,
+                           strategies=chunking.STRATEGIES, progress=indexing.progress(s, main))
+
+
+def peek(chunk, how_many=8):
+    """The first numbers of a passage's vector, for people to see what an embedding is."""
+    if chunk.embedding is None:
+        return None
+    vector = embeddings.from_blob(chunk.embedding)
+    return [f"{value:+.3f}" for value in vector[:how_many]]
+
+
+def passage_count(s, document):
+    main = s.scalar(select(ChunkSet).where(ChunkSet.user_id == document.user_id, ChunkSet.is_main.is_(True)))
+    if main is None:
+        return 0
+    return indexing.passages_per_document(s, main).get(document.id, 0)
+
+
+def index_new(s, added):
+    """Cut the new documents into passages now, then embed them (in the background with Voyage).
+    Commits."""
+    app = current_app._get_current_object()
+    for document in added:
+        indexing.add_document(s, app, g.user, document)
+    s.commit()
+    for chunk_set in s.scalars(select(ChunkSet).where(ChunkSet.user_id == g.user.id)).all():
+        indexing.start(app, s, chunk_set, utcnow())
 
 
 @bp.post("/documents/<int:document_id>/rename")
@@ -127,7 +177,9 @@ def original(document_id):
 
 
 def library_panel(s, user):
-    return {"recent_documents": documents.listing(s, user)[:4]}
+    main = s.scalar(select(ChunkSet).where(ChunkSet.user_id == user.id, ChunkSet.is_main.is_(True)))
+    return {"recent_documents": documents.listing(s, user)[:4],
+            "passages": indexing.passages_per_document(s, main) if main is not None else {}}
 
 
 if ("_home_library.html", library_panel) not in home.panels:

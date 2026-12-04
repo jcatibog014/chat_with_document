@@ -32,7 +32,8 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/documents/new", "/settings/account", "/settings/usage"])
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/settings/account",
+                                 "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -58,3 +59,23 @@ def test_the_handbook_sample_cites_by_page(app, demo):
     page = text(client.get(f"/documents/{handbook.id}"))
     assert handbook.page_count == 4 and 'id="page-4"' in page
     assert "Carried-over days must be used by 31 March or they are lost." in page
+
+
+def test_the_demo_library_comes_indexed(app, demo):
+    from footnote.models import Chunk, ChunkSet
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        index = s.query(ChunkSet).filter_by(user_id=user_id, is_main=True).one()
+        chunks = s.query(Chunk).filter_by(chunk_set_id=index.id).all()
+        assert index.sample and index.status == "ready" and index.embed_model == "practice-256"
+        assert len(chunks) > 30 and all(chunk.embedding is not None for chunk in chunks)
+    page = text(client.get("/library/index"))
+    assert "Sample" in page and "Ready:" in page
+
+
+def test_every_demo_document_has_passages_to_see(app, demo):
+    client, user_id = demo
+    for document in demo_documents(app, user_id).values():
+        page = text(client.get(f"/documents/{document.id}/passages"))
+        assert "No. 1" in page and "Vector" in page and "No Passages Yet" not in page

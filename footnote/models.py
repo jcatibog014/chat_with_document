@@ -10,7 +10,8 @@ adding up many small Claude and Voyage calls never collects float rounding error
 """
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, false
+from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint,
+                        false)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .dates import utcnow
@@ -147,3 +148,59 @@ class DocumentFile(Base):
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
     content_type: Mapped[str] = mapped_column(String(100))
     data: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class ChunkSet(Base):
+    """One way of cutting and embedding a user's documents: an INDEX that search reads.
+
+    Every user has a main one (`is_main`), which every new document goes into. The
+    Retrieval Lab (stage 7) adds others to compare. `embed_model` and `dims` say which
+    model made the vectors: a question must be embedded with the same one.
+
+    `status`: "ready", "indexing" (a background thread is embedding passages), "paused"
+    (the daily spending limit stopped it; `error` says so) or "failed" (`error` says why).
+    Passages still waiting have no embedding yet.
+    """
+    __tablename__ = "chunk_sets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    is_main: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    strategy: Mapped[str] = mapped_column(String(20))       # paragraph, fixed, sentence (chunking.py)
+    size: Mapped[int] = mapped_column(Integer)               # tokens a passage
+    overlap: Mapped[int] = mapped_column(Integer, default=0)
+    embed_model: Mapped[str] = mapped_column(String(40))    # "voyage-4" or "practice-256"
+    dims: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="ready")
+    error: Mapped[str | None] = mapped_column(Text)
+    tokens_embedded: Mapped[int] = mapped_column(Integer, default=0)  # as the embedding service counted them
+    cost_micros: Mapped[int] = mapped_column(Integer, default=0)
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # the last sign of life while indexing
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class Chunk(Base):
+    """One passage: a span of a document's full text (start_char to end_char), in one chunk set.
+
+    `heading` is its heading path ("Leave > Vacation Leave"); `page` and `page_end` are the
+    pages it starts and ends on. `embedding` is its vector as float32 bytes (embeddings.py),
+    empty until the background job has embedded it.
+    """
+    __tablename__ = "chunks"
+    __table_args__ = (Index("ix_chunks_set_document_n", "chunk_set_id", "document_id", "n"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chunk_set_id: Mapped[int] = mapped_column(ForeignKey("chunk_sets.id", ondelete="CASCADE"))
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    n: Mapped[int] = mapped_column(Integer)                 # its place in the document, from 1
+    page: Mapped[int] = mapped_column(Integer, default=1)
+    page_end: Mapped[int] = mapped_column(Integer, default=1)
+    start_char: Mapped[int] = mapped_column(Integer)
+    end_char: Mapped[int] = mapped_column(Integer)
+    heading: Mapped[str] = mapped_column(String(400), default="", server_default="")
+    text: Mapped[str] = mapped_column(Text)
+    tokens: Mapped[int] = mapped_column(Integer)            # an estimate (chunking.approx_tokens)
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)

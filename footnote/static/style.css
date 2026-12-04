@@ -441,6 +441,60 @@ html:not(.js) .js-only { display: none; }
 .doc-item { position: relative; margin: 0 0 .35rem; padding-left: 1.3rem; }
 .doc-item::before { content: ""; position: absolute; left: .35rem; top: .68em; width: .38rem; height: .38rem; background: var(--brass); }
 
+/* ---------- Indexing: a status strip with a progress bar ---------- */
+.index-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; padding: .65rem .9rem;
+                background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--brass); border-radius: var(--radius); }
+.index-status.is-ready { border-left-color: var(--ok); }
+.index-status.is-warn { border-left-color: var(--warn); }
+.index-status.is-problem { border-left-color: var(--danger); }
+.index-status-words { display: flex; align-items: center; gap: .5rem; margin: 0; font-weight: 600; flex: 1 1 16rem; }
+.index-status.is-ready .index-status-words svg { color: var(--ok); }
+.index-status.is-warn .index-status-words svg { color: var(--warn); }
+.index-status.is-problem .index-status-words svg { color: var(--danger); }
+.index-status progress { flex: 1 1 14rem; }
+.index-status form { margin: 0; }
+progress { appearance: none; -webkit-appearance: none; height: .7rem; border: 1px solid var(--control-border); border-radius: 999px;
+           background: var(--surface-2); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--surface-2); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+.spinner { flex: none; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--accent);
+           animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* ---------- The Search Index page ---------- */
+.index-layout { display: grid; gap: 1rem; align-items: start; }
+.index-layout .card + .card { margin-top: 0; }
+.index-layout h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 .5rem; }
+.index-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .75rem 1.25rem; }
+.how-list { margin: 0 0 .75rem; padding-left: 1.3rem; display: grid; gap: .4rem; }
+.choice-list { border: 0; margin: 0; padding: 0; display: grid; gap: .45rem; min-width: 0; }
+.choice-list legend { margin-bottom: .45rem; padding: 0; }
+.choice { display: flex; gap: .7rem; align-items: flex-start; padding: .6rem .75rem; border: 1px solid var(--control-border);
+          border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.choice:hover { background: var(--surface-2); }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice input { margin-top: .3rem; accent-color: var(--accent); }
+.choice > span { display: grid; gap: .1rem; }
+.choice-cost { font-size: .875rem; font-weight: 600; color: var(--brass-ink); }
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+@media (min-width: 72rem) { .index-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* ---------- A document's passages ---------- */
+.passages-intro { max-width: 50rem; }
+.passages { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 50rem; }
+.passage { background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--card-rule); border-radius: var(--radius);
+           box-shadow: var(--shadow); padding: .9rem 1.25rem 1rem; }
+.passage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; margin: 0 0 .6rem; font-size: .875rem; color: var(--muted); }
+.passage-number { color: var(--brass-ink); font-size: .85rem; }
+.passage-path { color: var(--ink); font-weight: 600; }
+.passage-tokens { margin-left: auto; }
+.passage-text { font-family: var(--display); font-size: 1.05rem; line-height: 1.6; overflow-wrap: anywhere; }
+.passage-text p { margin: 0 0 .6rem; }
+.passage-heading { font-weight: 600; color: var(--link); }
+.passage-vector { margin: .4rem 0 0; padding-top: .55rem; border-top: 1px dashed var(--rule); font-size: .8rem; overflow-wrap: anywhere; }
+
 /* ---------- Home panels (one per feature) ---------- */
 .home-panel { margin-top: 1.75rem; }
 .panel-head { margin-bottom: .75rem; }
@@ -466,6 +520,11 @@ html:not(.js) .js-only { display: none; }
   .head-actions { position: relative; }
   .popover { position: static; }
   .popover-body { left: 0; right: 0; width: auto; }
+  .passage { padding: .8rem .9rem .9rem; }
+  .passage-text { font-size: 1rem; }
+  .index-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sheet { padding: 1.1rem 1.1rem 1.4rem; font-size: 1rem; }
   .facts { gap: .6rem 1.25rem; }
 }
+.row-title { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.row-title .pill { font-family: var(--font); }

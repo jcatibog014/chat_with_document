@@ -49,6 +49,41 @@ def cost_micros(model_id, input_tokens=0, output_tokens=0, cache_read=0, cache_w
     return int(-(-micros // 1))
 
 
+# ---------- Voyage AI (embeddings and reranking) ----------
+# $ per million tokens, from docs.voyageai.com/docs/pricing (checked December 2026). Every
+# Voyage account gets its first 200 million tokens free; we still count the list price, so
+# the daily cap holds even when the free tokens run out.
+
+@dataclass(frozen=True)
+class VoyageModel:
+    id: str
+    label: str
+    note: str
+    price: float        # $ per million tokens
+    dims: int = 1024    # the length of each vector (Voyage's default)
+
+
+EMBED_MODELS = {
+    "voyage-4": VoyageModel("voyage-4", "Voyage 4", "Good and cheap: the default.", 0.06),
+    "voyage-4-lite": VoyageModel("voyage-4-lite", "Voyage 4 Lite", "The cheapest and quickest.", 0.02),
+    "voyage-4-large": VoyageModel("voyage-4-large", "Voyage 4 Large", "The best search, at twice the price.", 0.12),
+}
+RERANK_MODELS = {
+    "rerank-2.5": VoyageModel("rerank-2.5", "Rerank 2.5", "Reads each passage with the question.", 0.05, 0),
+    "rerank-2.5-lite": VoyageModel("rerank-2.5-lite", "Rerank 2.5 Lite", "Quicker and cheaper.", 0.02, 0),
+}
+DEFAULT_EMBED_MODEL = "voyage-4"
+
+
+def voyage_cost_micros(model_id, tokens):
+    """What Voyage charges for `tokens` tokens, in micro-dollars (rounded up). The practice
+    embedder is free."""
+    found = EMBED_MODELS.get(model_id) or RERANK_MODELS.get(model_id)
+    if found is None:
+        return 0
+    return int(-(-(tokens * found.price) // 1))
+
+
 def dollars(micros):
     """125000 -> '$0.13'. Amounts under a cent keep 4 places, so they don't show as $0.00."""
     amount = (micros or 0) / 1_000_000
