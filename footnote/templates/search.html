@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}{% if result %}{{ result.query }} - {% endif %}Find Passages - {{ APP_NAME }}{% endblock %}
+{% set step_names = {'load': 'Loading the index', 'embed': 'Embedding the question', 'vector': 'Meaning',
+                     'keyword': 'Words', 'fuse': 'Fusing', 'rerank': 'Reranking'} %}
+{% block content %}
+  {{ page_head('Find Passages') }}
+  {% if not docs %}
+    {% call empty('Nothing to Search Yet', 'Add documents to your library. Then you can find the passages that answer a question.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% else %}
+    {% include "_index_status.html" %}
+    <form class="card search-card" method="get" action="{{ url_for('search.index') }}" role="search">
+      <div class="search-row">
+        <label class="visually-hidden" for="search-q">Question or words</label>
+        <input id="search-q" type="search" name="q" value="{{ query }}" maxlength="500" required
+               placeholder="Ask a question, or type some words">
+        <button class="button" type="submit">{{ icon('search') }} Search</button>
+      </div>
+      <div class="search-options">
+        <fieldset class="segmented">
+          <legend class="field-label">Search by</legend>
+          {% for key, name in modes.items() %}
+            <label><input type="radio" name="mode" value="{{ key }}"{% if key == mode %} checked{% endif %}> <span>{{ name }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <label class="field">
+          <span class="field-label">Show</span>
+          <select name="k">
+            {% for n in top_ks %}<option value="{{ n }}"{% if n == k %} selected{% endif %}>Top {{ n }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">In</span>
+          <select name="doc">
+            <option value="0">All documents</option>
+            {% for row in docs %}<option value="{{ row.id }}"{% if row.id == doc %} selected{% endif %}>{{ row.title }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="check-line"><input type="checkbox" name="rerank" value="1"{% if rerank %} checked{% endif %}> <span>Rerank the top {{ candidates }}</span></label>
+      </div>
+      <p class="muted small search-help"><strong>Meaning</strong> compares embeddings ({{ model_label }}). <strong>Words</strong> scores the words you typed with BM25. <strong>Hybrid</strong> puts both lists together by rank. Reranking reads the best {{ candidates }} again with your question ({{ reranker_label }}).</p>
+    </form>
+
+    {% if examples %}
+      <div class="examples">
+        <span class="examples-label">Try</span>
+        <ul class="chips">
+          {% for example_query in examples %}
+            <li><a class="chip" href="{{ url_for('search.index', q=example_query) }}"{% if example_query == query %} aria-current="true"{% endif %}>{{ example_query }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% if problem %}
+      <div class="index-status is-problem" role="alert"><p class="index-status-words">{{ icon('alert') }} <span>{{ problem }}</span></p></div>
+    {% endif %}
+
+    {% if result %}
+      <p class="search-summary">
+        {% if example %}<span class="pill pill-sample" title="A sample search, run on the sample documents">Example</span>{% endif %}
+        <span><strong>{{ plural(result.hits|length, 'passage') }}</strong> for “{{ result.query }}”</span>
+        <span class="muted">{{ modes[result.mode] }}{% if result.reranker %}, reranked{% endif %} · {{ result.searched|number }} searched in {{ result.timings.total }} ms · {{ dollars(result.cost_micros) if result.cost_micros else 'free' }}</span>
+      </p>
+      {% if result.weak %}
+        <div class="index-status is-warn" role="status"><p class="index-status-words">{{ icon('info') }} <span>
+          {% if not result.hits %}Nothing matched. Try other words, or search by meaning.
+          {% elif result.best is not none %}No passage is a close match: the closest in meaning has a cosine of {{ '%.2f'|format(result.best) }}, under {{ '%.2f'|format(result.floor) }}. The documents may not say.
+          {% else %}No passage holds even half of your words. The documents may not say.{% endif %}
+        </span></p></div>
+      {% endif %}
+      {% if result.waiting and result.mode != 'keyword' %}
+        <p class="muted small">{{ plural(result.waiting, 'passage') }} {{ 'is' if result.waiting == 1 else 'are' }} not embedded yet, so search by meaning can't see {{ 'it' if result.waiting == 1 else 'them' }}.</p>
+      {% endif %}
+      <ol class="passages results">
+        {% for hit in result.hits %}{% set chunk = hit.chunk %}
+          <li class="passage result">
+            <p class="passage-head">
+              <span class="result-rank" aria-label="Rank {{ hit.rank }}">{{ hit.rank }}</span>
+              <a class="result-doc" href="{{ url_for('documents.passages', document_id=chunk.document_id) }}#passage-{{ chunk.n }}">{{ titles[chunk.document_id] }}</a>
+              {% if has_pages[chunk.document_id] %}<span>{{ 'p. ' ~ chunk.page if chunk.page == chunk.page_end else 'pp. ' ~ chunk.page ~ '–' ~ chunk.page_end }}</span>{% endif %}
+              {% if chunk.heading %}<span class="passage-path">{{ chunk.heading|replace(' > ', ' › ') }}</span>{% endif %}
+            </p>
+            <div class="passage-text">
+              {% for block in blocks_of(chunk.text) %}
+                {% if block.kind == 'heading' %}<p class="passage-heading">{{ highlight(block.text, result.query_terms) }}</p>
+                {% elif block.kind == 'item' %}<p class="doc-item">{{ highlight(block.text, result.query_terms) }}</p>
+                {% else %}<p>{{ highlight(block.text, result.query_terms) }}</p>{% endif %}
+              {% endfor %}
+            </div>
+            <details class="why">
+              <summary>Why this passage</summary>
+              <dl class="why-scores">
+                {% if result.mode != 'keyword' %}
+                  <div><dt>Meaning</dt><dd>
+                    {% if hit.vector is none %}Not embedded yet
+                    {% else %}Cosine <span class="mono">{{ '%.3f'|format(hit.vector) }}</span>{% if hit.vector_rank %}, No. {{ hit.vector_rank }}{% else %}, not in the top 50{% endif %}{% endif %}
+                  </dd></div>
+                {% endif %}
+                {% if result.mode != 'vector' %}
+                  <div><dt>Words</dt><dd>
+                    {% if hit.keyword is none %}None of your words
+                    {% else %}BM25 <span class="mono">{{ '%.2f'|format(hit.keyword) }}</span>, No. {{ hit.keyword_rank }}{% endif %}
+                  </dd></div>
+                {% endif %}
+                {% if hit.fused is not none %}<div><dt>Fused</dt><dd>RRF <span class="mono">{{ '%.4f'|format(hit.fused) }}</span></dd></div>{% endif %}
+                {% if hit.rerank is not none %}<div><dt>Reranked</dt><dd><span class="mono">{{ '%.2f'|format(hit.rerank) }}</span>, was No. {{ hit.before_rerank }}</dd></div>{% endif %}
+              </dl>
+              <p class="muted small why-note">
+                {% if result.mode == 'hybrid' %}Fused score: 1 ÷ (60 + rank) from each list, added up. Being high on both lists counts most.
+                {% elif result.mode == 'vector' %}Cosine: how closely the passage's vector points the same way as the question's (1 is the same).
+                {% else %}BM25: the question's words in this passage, rare words counting most and short passages a little more.{% endif %}
+                {% if hit.rerank is not none %} The reranker scores from 0 to 1.{% endif %}
+              </p>
+            </details>
+          </li>
+        {% endfor %}
+      </ol>
+      {% if result.hits %}
+        <p class="muted small search-timings">Time: {% for step, ms in result.timings.items() if step != 'total' %}{{ step_names[step] }} {{ ms }} ms{% if not loop.last %} · {% endif %}{% endfor %}{% if result.tokens %} · {{ result.tokens|number }} Voyage tokens{% endif %}</p>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endblock %}
