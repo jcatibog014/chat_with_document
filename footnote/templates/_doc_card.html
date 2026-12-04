@@ -1,11 +1,12 @@
 {# One document as a catalogue card: its kind, title and size. KINDS is parsing.KINDS (a Jinja global). #}
 {% from "_icons.html" import icon %}
-{% macro doc_card(document) %}
+{% macro doc_card(document, passages=None) %}
   <li class="doc-card">
     <a href="{{ url_for('documents.show', document_id=document.id) }}">
       <span class="doc-call mono">{{ document.kind|upper }}</span>
       <span class="doc-card-title">{{ document.title }}</span>
       <span class="doc-card-meta">{{ KINDS[document.kind] }}{% if document.has_pages %} · {{ plural(document.page_count, 'page') }}{% endif %} · {{ document.word_count|number }} words</span>
+      {% if passages %}<span class="doc-card-meta">{{ plural(passages, 'passage') }}</span>{% endif %}
       <span class="doc-card-foot">
         <span class="muted small">Added {{ document.created_at|short_day }}</span>
         {% if document.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% from "_icons.html" import icon %}
+{% block title %}Passages of {{ document.title }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% include "_document_head.html" %}
+  {% include "_index_status.html" %}
+  {% if chunks %}
+    <p class="passages-intro muted">Cut by {{ strategies[index.strategy]|lower }}, up to {{ index.size }} tokens each{% if index.overlap %} with {{ index.overlap }} tokens of overlap{% endif %}. Embedded with: {{ model_label }}. <a href="{{ url_for('search_index.show') }}">Change how it is cut</a></p>
+    <ol class="passages">
+      {% for chunk in chunks %}
+        <li class="passage" id="passage-{{ chunk.n }}">
+          <p class="passage-head">
+            <span class="passage-number mono">No. {{ chunk.n }}</span>
+            {% if document.has_pages %}<span>{{ 'p. ' ~ chunk.page if chunk.page == chunk.page_end else 'pp. ' ~ chunk.page ~ '–' ~ chunk.page_end }}</span>{% endif %}
+            {% if chunk.heading %}<span class="passage-path">{{ chunk.heading|replace(' > ', ' › ') }}</span>{% endif %}
+            <span class="passage-tokens">{{ chunk.tokens }} tokens</span>
+          </p>
+          <div class="passage-text">
+            {% for block in blocks_of(chunk.text) %}
+              {% if block.kind == 'heading' %}<p class="passage-heading">{{ block.text }}</p>
+              {% elif block.kind == 'item' %}<p class="doc-item">{{ block.text }}</p>
+              {% else %}<p>{{ block.text }}</p>{% endif %}
+            {% endfor %}
+          </div>
+          {% set numbers = peek(chunk) %}
+          <p class="passage-vector mono">
+            {% if numbers %}<span class="muted">Vector</span> [{{ numbers|join(', ') }}, … <span class="muted">{{ index.dims|number }} numbers</span>]
+            {% else %}<span class="muted">Not embedded yet</span>{% endif %}
+          </p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    {% call empty('No Passages Yet', 'This document has not been cut into passages. Build the index again to add it.') %}
+      <a class="button" href="{{ url_for('search_index.show') }}">{{ icon('retry') }} Go to the search index</a>
+    {% endcall %}
+  {% endif %}
+{% endblock %}

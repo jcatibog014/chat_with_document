@@ -62,6 +62,9 @@ def create_app(test_config=None):
         BASE_URL=os.environ.get("BASE_URL", f"http://127.0.0.1:{LOCAL_PORT}").rstrip("/"),
         # Claude. Without a key the app runs in practice mode (llm.FakeClaude), clearly labelled.
         ANTHROPIC_API_KEY=os.environ.get("ANTHROPIC_API_KEY", ""),
+        # Voyage AI, for embeddings. Without a key, indexes use the free practice embedder.
+        VOYAGE_API_KEY=os.environ.get("VOYAGE_API_KEY", ""),
+        VOYAGE_MODEL=os.environ.get("VOYAGE_MODEL", "voyage-4"),
         # The most the whole site may spend on Claude and Voyage in one day (UTC), in US cents.
         DAILY_CAP_CENTS=env_int("DAILY_CAP_CENTS", 100),
         # Real questions one account may ask in a day, and one demo visitor.
@@ -94,17 +97,18 @@ def create_app(test_config=None):
         if not app.config["DATABASE_URL"]:
             raise RuntimeError("Set the DATABASE_URL environment variable on Render (Neon's connection string).")
 
-    from . import auth, db, demo_samples, formatting, seed
-    from .views import demo, documents, home, settings
+    from . import auth, cli, db, demo_samples, formatting, seed
+    from .views import demo, documents, home, search_index, settings
 
     db.init_app(app)
     auth.init_app(app)
     formatting.init_app(app)
     seed.init_app(app)
+    cli.init_app(app)
     if demo_samples.fill not in seed.fillers:
         seed.fillers.append(demo_samples.fill)
     # auth comes first: its before_request (load_user) must run before the others'.
-    for blueprint in (auth.bp, home.bp, documents.bp, settings.bp, demo.bp):
+    for blueprint in (auth.bp, home.bp, documents.bp, search_index.bp, settings.bp, demo.bp):
         app.register_blueprint(blueprint)
 
     from .dates import utcnow

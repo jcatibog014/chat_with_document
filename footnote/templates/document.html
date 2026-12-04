@@ -3,20 +3,7 @@
 {% from "_icons.html" import icon %}
 {% block title %}{{ document.title }} - {{ APP_NAME }}{% endblock %}
 {% block content %}
-  {% call page_head(document.title, back=url_for('documents.index'), back_label='Library') %}
-    {% if has_file %}<a class="button button-quiet" href="{{ url_for('documents.original', document_id=document.id) }}"{% if document.kind == 'pdf' %} target="_blank" rel="noopener"{% endif %}>{{ icon('download') }} {{ 'Open the PDF' if document.kind == 'pdf' else 'Download the original' }}</a>{% endif %}
-    <details class="popover" data-popover>
-      <summary class="button button-quiet">{{ icon('pencil') }} Rename</summary>
-      <form method="post" action="{{ url_for('documents.rename', document_id=document.id) }}" class="popover-body stack">
-        {{ csrf() }}
-        {{ field('title', 'Title', document.title, attrs='maxlength="160" required') }}
-        <div class="form-actions"><button class="button" type="submit">Save the title</button></div>
-      </form>
-    </details>
-    <form method="post" action="{{ url_for('documents.delete', document_id=document.id) }}" data-confirm="Delete {{ document.title }}? Its text and file are deleted for good.">
-      {{ csrf() }}<button class="button button-danger" type="submit">{{ icon('trash') }} Delete</button>
-    </form>
-  {% endcall %}
+  {% include "_document_head.html" %}
 
   <dl class="facts">
     <div><dt>Kind</dt><dd>{{ KINDS[document.kind] }}{% if document.sample %} <span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}</dd></div>

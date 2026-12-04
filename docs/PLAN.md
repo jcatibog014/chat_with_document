@@ -182,7 +182,7 @@ Rules for every stage:
 
 - [x] Stage 1: Setup (PR #1)
 - [x] Stage 2: Documents + Try Demo (PR #2)
-- [ ] Stage 3: Chunking & Embeddings
+- [x] Stage 3: Chunking & Embeddings (PR #3)
 - [ ] Stage 4: Retrieval + Find Passages
 - [ ] Stage 5: Chat with Citations
 - [ ] Stage 6: Source Viewer + Collections
@@ -203,4 +203,10 @@ From the plan approved on 2026-12-03:
 - **Pages:** a PDF has its real pages; a Word file splits only at page breaks it was given; Markdown and text only at form feeds. Headings are kept as Markdown `#` lines (a PDF's are guessed: short, title-like lines), so stage 3 can cut passages along them. A PDF's opening heading becomes its `#` title.
 - **The originals are kept** in `document_files` (a BLOB), for "Open the PDF" (inline, so `#page=N` works later) and "Download the original". Room per account: 40 documents, 400,000 words, 40 MB (demo: 12, 60,000, 10 MB).
 - **The demo's samples** are real files run through the real parser: a 4-page PDF printed by Edge with a header and a "Page N of M" footer (to test the furniture removal), a Word file with headings, lists, two tables and page breaks, and two Markdown files. `docs/make_samples.py` makes the PDF and Word file.
+- **Voyage models (stage 3):** the voyage-4 family had replaced voyage-3.5 by build time: `voyage-4` ($0.06 per million tokens, the default), `voyage-4-lite` ($0.02) and `voyage-4-large` ($0.12), all 1,024 numbers a vector by default; rerank-2.5 ($0.05) and rerank-2.5-lite ($0.02) are priced for stage 4. Prices from docs.voyageai.com/docs/pricing; the ledger counts list price even though each account's first 200M tokens are free. The model is set by `VOYAGE_MODEL` (not an admin page), and each person can rebuild their index with another model on the Search Index page.
+- **No `chunk_sentences` table:** sentences are found again from a passage's text when needed (`sentences.spans`, simple rules, no model). It is cheap and always matches the text; stage 5 stores each citation's own character range, so a later change to the rules can't move an old citation.
+- **The sentence-window strategy** is called `sentence`: whole sentences packed up to the size, with the last sentences repeated as overlap; it never crosses a heading.
+- **Each user has one main index** in stage 3 (Library > Search Index), which every new document joins. Changing its settings rebuilds it (6 times a day with Voyage, 30 with the practice embedder); stage 7 adds other indexes to compare side by side.
+- **What is embedded** is `title / heading path` + a blank line + the passage (contextual headers), not the bare passage. A PDF's headings are all one level (no font sizes are read), so its heading path is one heading.
+- **Tokens** are estimated by `chunking.approx_tokens` (words and marks, long words twice) for sizes and cost estimates; the money uses Voyage's own count. `voyageai.count_tokens` was not used: it downloads a tokenizer.
 - **The upload box** is the whole drop area: with JavaScript it takes dropped files and lists the chosen names; without it, the browser's own file button shows.

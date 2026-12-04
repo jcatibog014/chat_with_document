@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, select %}
+{% from "_icons.html" import icon %}
+{% block title %}Search Index - {{ APP_NAME }}{% endblock %}
+{% set explain = {
+  'paragraph': 'Follows the headings. Whole paragraphs and list items are put together, up to the size.',
+  'fixed': 'A window of tokens that slides along the text. It ignores headings and sentences.',
+  'sentence': 'Whole sentences, up to the size. The next passage repeats the last sentences (the overlap).',
+} %}
+{% block content %}
+  {% call page_head('Library') %}
+    <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+  {% endcall %}
+  {% include "_library_tabs.html" %}
+
+  <div class="index-layout">
+    <section class="card catalog-card">
+      <h2 class="row-title">This Index{% if index.sample %} <span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</h2>
+      {% with always=True %}{% include "_index_status.html" %}{% endwith %}
+      <dl class="facts index-facts">
+        <div><dt>Cut by</dt><dd>{{ strategies[index.strategy] }}</dd></div>
+        <div><dt>Passage size</dt><dd>Up to {{ index.size }} tokens{% if index.overlap %}, {{ index.overlap }} overlap{% endif %}</dd></div>
+        <div><dt>Embedding model</dt><dd>{{ model_label }}</dd></div>
+        <div><dt>Each vector</dt><dd>{{ index.dims|number }} numbers</dd></div>
+        <div><dt>Passages</dt><dd>{{ progress.total|number }}</dd></div>
+        {% if sizes %}<div><dt>Passage sizes</dt><dd>{{ sizes[0] }} to {{ sizes[2] }} tokens, {{ sizes[1] }} on average</dd></div>{% endif %}
+        <div><dt>Tokens embedded</dt><dd>{{ index.tokens_embedded|number }}</dd></div>
+        <div><dt>Cost</dt><dd>{{ 'Free' if index.embed_model == 'practice-256' else cost }}</dd></div>
+      </dl>
+      <h3>How Search Will Use It</h3>
+      <ol class="how-list">
+        <li><strong>Cut.</strong> Each document is cut into passages of a few hundred tokens (a token is about three quarters of a word).</li>
+        <li><strong>Embed.</strong> Each passage, with its document's title and headings in front, becomes a vector: a list of {{ index.dims|number }} numbers that stands for its meaning.</li>
+        <li><strong>Search.</strong> A question becomes a vector the same way, and the passages whose vectors point the same way are the closest in meaning.</li>
+      </ol>
+      {% if index.embed_model == 'practice-256' %}
+        <p class="muted small">The practice embedder is free and needs no internet. It matches words and parts of words, so it finds "vacation" for "vacations", but not "leave" for "time off".{% if not has_voyage %} With a Voyage key, the site can embed by meaning.{% endif %}</p>
+      {% endif %}
+    </section>
+
+    <section class="card catalog-card">
+      <h2>Build It Again</h2>
+      <p class="muted">Cut and embed every document again with other settings. The old passages are replaced.</p>
+      <form method="post" class="stack" data-confirm="Build the index again? Every document is cut and embedded again.">
+        {{ csrf() }}
+        <fieldset class="choice-list">
+          <legend class="field-label">How to cut</legend>
+          {% for key, name in strategies.items() %}
+            <label class="choice">
+              <input type="radio" name="strategy" value="{{ key }}"{% if key == index.strategy %} checked{% endif %}>
+              <span><strong>{{ name }}</strong> <span class="muted">{{ explain[key] }}</span></span>
+            </label>
+          {% endfor %}
+        </fieldset>
+        <div class="field-row">
+          {{ select('size', 'Passage size', size_choices, index.size) }}
+          {{ select('overlap', 'Overlap', overlap_choices, index.overlap, hint='Not for paragraphs') }}
+        </div>
+        <fieldset class="choice-list">
+          <legend class="field-label">Embedding model <span class="hint">About {{ estimate_tokens|number }} tokens for your library</span></legend>
+          {% for model, name, note in models %}
+            <label class="choice">
+              <input type="radio" name="model" value="{{ model }}"{% if model == index.embed_model %} checked{% endif %}>
+              <span><strong>{{ name }}</strong> <span class="muted">{{ note }}</span> <span class="choice-cost">{{ estimates[model]|capitalize }}</span></span>
+            </label>
+          {% endfor %}
+        </fieldset>
+        {% if g.user.is_demo %}<p class="muted small">The demo always uses the free practice embedder.</p>
+        {% elif not has_voyage %}<p class="muted small">Voyage models show here when the site has a <code>VOYAGE_API_KEY</code>.</p>{% endif %}
+        <div class="form-actions"><button class="button" type="submit">{{ icon('retry') }} Build it again</button></div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

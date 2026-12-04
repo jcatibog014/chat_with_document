@@ -7,9 +7,11 @@
   {% call page_head('Library') %}
     <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
   {% endcall %}
+  {% include "_library_tabs.html" %}
   {% if docs %}
+    {% with back=url_for('documents.index') %}{% include "_index_status.html" %}{% endwith %}
     <ul class="doc-grid">
-      {% for document in docs %}{{ doc_card(document) }}{% endfor %}
+      {% for document in docs %}{{ doc_card(document, passages.get(document.id)) }}{% endfor %}
     </ul>
     <p class="room muted small">{{ plural(docs|length, 'document') }} of {{ room.documents }} · {{ used_words|number }} of {{ room.words|number }} words · files {{ '%.1f'|format(used_bytes / 1000000) }} of {{ room.file_bytes // 1000000 }} MB</p>
   {% else %}

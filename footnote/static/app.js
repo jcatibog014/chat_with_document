@@ -217,6 +217,11 @@ function setUpStatusWatch() {
       misses = 0;
       if (state.finished) return window.location.reload();
       if (words && state.words) words.textContent = state.words;
+      const bar = box.querySelector("progress");
+      if (bar && state.total) {
+        bar.max = state.total;
+        bar.value = state.done;
+      }
     } catch (error) {
       misses += 1; // a lost connection: keep asking, a little slower
     }

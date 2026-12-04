@@ -23,7 +23,7 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 |---|---|---|
 | 1 | Setup: accounts, settings, the look | Yes |
 | 2 | Documents and Try the demo | Yes |
-| 3 | Chunking and embeddings | |
+| 3 | Chunking and embeddings | Yes |
 | 4 | Retrieval and Find Passages | |
 | 5 | Chat with citations | |
 | 6 | Source viewer and collections | |
@@ -45,6 +45,14 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 **A document.** The text, page by page, as Footnote reads it. A PDF opens in the browser; other files download as they were.
 
 ![A document](docs/screenshots/document.png)
+
+**Passages.** Each document is cut into passages. You can see every passage, its page, its headings, its size in tokens, and the first numbers of its vector.
+
+![The passages of a document](docs/screenshots/passages.png)
+
+**Search Index.** How the documents are cut and embedded. You can build the index again another way and compare.
+
+![The Search Index](docs/screenshots/search-index.png)
 
 **Add a document.** Upload up to 10 files at a time (PDF, Word, Markdown or text), or paste text.
 
@@ -70,6 +78,21 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 - A scanned PDF is a picture, with no text to read. Footnote says so and asks for the Word file or the text.
 - Each account can keep 40 documents and 400,000 words.
 
+## Passages and Embeddings
+
+Search can't read a whole library for every question. So Footnote gets ready first:
+
+1. **Cut.** Each document is cut into **passages** of a few hundred tokens (a token is about three quarters of a word). There are three ways:
+   - **Paragraphs** (the default): a heading always starts a new passage. Whole paragraphs go together.
+   - **Fixed windows**: the same number of tokens each time, with some overlap. It does not look at headings.
+   - **Whole sentences**: sentences go together, and the next passage repeats the last ones.
+2. **Embed.** Each passage becomes a **vector**: a list of numbers that stands for its meaning. The document's title and headings go in front of the passage first, so "15 days a year" still says what it is about.
+3. **Search** (stage 4). A question becomes a vector too. The passages with the closest vectors are the closest in meaning.
+
+Footnote embeds with **Voyage AI** (`voyage-4`, 1,024 numbers a vector) when the site has a key. Without a key, it uses its own **practice embedder** (256 numbers). The practice embedder is free and works offline. It matches words and parts of words, but not meaning. The demo always uses it.
+
+Embedding runs in the background, with a progress bar. It counts against the site's daily money limit. If the limit stops it, the rest waits for the next day.
+
 ## Try the Demo
 
 Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
@@ -92,6 +115,18 @@ python -m venv .venv
 
 Then open http://127.0.0.1:5018.
 
+To embed with Voyage, put your key in a file called `.env` (copy `.env.example`):
+
+```
+VOYAGE_API_KEY=your-key
+```
+
+Then try one real call (it costs almost nothing, and Voyage gives every account 200 million free tokens):
+
+```
+.venv\Scripts\flask --app footnote try-voyage
+```
+
 ## Tools
 
 | Tool | What it does |
@@ -99,7 +134,8 @@ Then open http://127.0.0.1:5018.
 | Python and Flask | The website |
 | SQLAlchemy and Alembic | The database and its changes (SQLite on the computer, PostgreSQL live) |
 | Claude (Anthropic API) | Writes the answers, with citations |
-| Voyage AI | Embeddings (from stage 3) |
+| Voyage AI | Embeddings: each passage becomes a vector |
+| NumPy | Works with the vectors |
 | pypdf and python-docx | Read PDF and Word files |
-| pytest | The tests (97 of them). They never use the internet. |
+| pytest | The tests (170 of them). They never use the internet. |
 | Playwright | Takes the pictures for this page |

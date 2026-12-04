@@ -1,0 +1,23 @@
+{# How far indexing is: a progress bar while it runs (app.js asks the status address and reloads
+   when it ends), or what went wrong with a button to go on. Says nothing when all is ready,
+   unless `always` is set. `progress` is indexing.progress(). #}
+{% from "_macros.html" import csrf %}
+{% from "_icons.html" import icon %}
+{% set p = progress %}
+{% if p.status == 'indexing' %}
+  <div class="index-status" data-status-url="{{ url_for('search_index.status') }}" role="status">
+    <p class="index-status-words"><span class="spinner" aria-hidden="true"></span><span data-status-words>{{ p.words }}</span></p>
+    <progress max="{{ p.total }}" value="{{ p.done }}" aria-label="Passages indexed">{{ p.percent }}%</progress>
+    <noscript><p class="muted small"><a href="">Reload the page</a> to see how far it is.</p></noscript>
+  </div>
+{% elif p.status in ('paused', 'failed', 'stopped') or p.waiting %}
+  <div class="index-status is-{{ 'warn' if p.status == 'paused' or (p.waiting and p.status == 'ready') else 'problem' }}" role="status">
+    <p class="index-status-words">{{ icon('alert') }} <span>{{ p.words }}{% if p.waiting and p.status != 'ready' %} {{ p.waiting|number }} passages are waiting.{% endif %}</span></p>
+    <form method="post" action="{{ url_for('search_index.resume') }}">
+      {{ csrf() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <button class="button button-small" type="submit">{{ icon('retry', 16) }} Index the rest</button>
+    </form>
+  </div>
+{% elif always %}
+  <div class="index-status is-ready"><p class="index-status-words">{{ icon('check') }} <span>{{ p.words }}</span></p></div>
+{% endif %}
