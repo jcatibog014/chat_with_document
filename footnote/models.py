@@ -249,6 +249,10 @@ class Chat(Base):
     sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # the last question
+    # A read-only share link names the chat and this nonce, signed (sharing.py). A new nonce
+    # makes a new link; none means the chat isn't shared, and every old link stops working.
+    share_nonce: Mapped[str | None] = mapped_column(String(24))
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     messages: Mapped[list["Message"]] = relationship(back_populates="chat", order_by="Message.id",
                                                      cascade="all, delete-orphan", passive_deletes=True)

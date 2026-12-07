@@ -190,3 +190,23 @@ def test_the_demo_has_a_sample_test_set_with_runs_to_compare(app, demo):
     assert "What the Judge Checked" in words(client.get(f"/lab/runs/{ids[0]}/cases/1"))
     compare = words(client.get("/lab/runs/compare"))
     assert "Words · top 5" in compare and "Hybrid · top 5" in compare and "Better" in compare
+
+
+def test_the_demo_has_a_shared_sample_chat_and_exports(app, demo):
+    from urllib.parse import urlsplit
+
+    from footnote import sharing
+    client, user_id = demo
+    with app.app_context():
+        shared = db.session().query(Chat).filter(Chat.user_id == user_id, Chat.share_nonce.isnot(None)).all()
+        assert [chat.title for chat in shared] == ["How many vacation days do I get?"]
+        with app.test_request_context():
+            link = sharing.link(shared[0])
+        chat_id = shared[0].id
+    assert "Shared" in words(client.get("/chats"))
+    page = words(client.get(f"/chats/{chat_id}"))
+    assert "Read-only link" in page and "Stop sharing" in page
+    public = words(app.test_client().get(urlsplit(link).path))
+    assert "How many vacation days do I get?" in public and "Sample" in public and "Sources" in public
+    assert client.get(f"/chats/{chat_id}/export.docx").status_code == 200
+    assert "Print or save as PDF" in text(client.get(f"/chats/{chat_id}/print"))

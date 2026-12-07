@@ -6,6 +6,7 @@
       <span class="chat-row-meta">
         <span>{{ plural(questions, 'question') }} · {% if chat.scope == 'all' %}All documents{% elif chat.scope == 'collection' %}{{ chat.collection.name if chat.collection else 'A deleted collection' }}{% else %}{{ plural(chat.documents|length, 'document') }}{% endif %} · {{ chat.updated_at|ago }}</span>
         {% if chat.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+        {% if chat.share_nonce %}<span class="pill pill-accent" title="Anyone with its link can read it">Shared</span>{% endif %}
       </span>
     </a>
   </li>

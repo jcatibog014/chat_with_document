@@ -24,7 +24,7 @@ from pathlib import Path
 
 from flask import current_app
 
-from . import answers, documents, embeddings, evals, indexing, llm, parsing
+from . import answers, documents, embeddings, evals, indexing, llm, parsing, sharing
 from .models import Chat, ChatDocument, Collection, CollectionDocument, Document, Message, TestSet
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
@@ -134,6 +134,9 @@ CHATS = [
 ]
 
 
+SHARED_CHAT_DAYS = 5   # the vacation chat: shared with a read-only link
+
+
 def fill_chats(s, me, moment):
     app = current_app._get_current_object()
     titles = {document.title: document.id for document in s.query(Document).filter_by(user_id=me.id)}
@@ -161,6 +164,9 @@ def fill_chats(s, me, moment):
                 pass
             answer.feedback, answer.sample, answer.took_ms = feedback, True, 0
         chat.updated_at = when + timedelta(minutes=2 * (len(turns) - 1))
+        if days == SHARED_CHAT_DAYS:  # one sample chat has a read-only link, to show sharing
+            sharing.share(chat)
+            chat.shared_at = chat.updated_at + timedelta(hours=1)
     s.flush()
 
 

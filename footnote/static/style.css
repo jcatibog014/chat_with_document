@@ -794,3 +794,24 @@ mark.cited { background: var(--highlight); box-shadow: inset 0 -2px 0 var(--bras
 .admin-layout > section { min-width: 0; }
 .admin-layout .section-title:first-child { margin-top: .5rem; }
 .eval-passage { white-space: pre-line; }
+
+/* ---------- Share and export (the chat's card, and the transcript page) ---------- */
+.share-card h2 { margin-top: 0; }
+.share-downloads { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.share-row input { flex: 1 1 16rem; min-width: 0; font-family: var(--mono); font-size: .85rem; }
+.transcript-page { max-width: 52rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+.transcript-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.transcript-bar .logo { display: inline-flex; align-items: center; gap: .55rem; font-family: var(--display); font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.transcript-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.transcript h1 { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.transcript-made { margin: 0 0 1.5rem; }
+.transcript-turn { padding: 1.25rem 0; border-top: 1px solid var(--rule); }
+.transcript-question { font-size: 1.2rem; margin: 0 0 .6rem; overflow-wrap: anywhere; }
+.transcript-turn .sources { margin-bottom: 0; }
+.transcript-foot { text-align: center; margin: 1.25rem 0 0; }
+@media (max-width: 39.99rem) { .transcript-page { padding: 1rem .75rem 2rem; } .transcript.sheet { padding: 1.1rem 1rem; } }
+@media print {
+  .transcript-page { max-width: none; padding: 0; }
+  .transcript-turn { break-inside: avoid-page; }
+  .transcript-foot { display: none; }
+}

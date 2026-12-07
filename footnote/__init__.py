@@ -99,7 +99,8 @@ def create_app(test_config=None):
             raise RuntimeError("Set the DATABASE_URL environment variable on Render (Neon's connection string).")
 
     from . import auth, cli, db, demo_samples, formatting, seed
-    from .views import admin, chats, collections, demo, documents, evals, home, lab, search, search_index, settings
+    from .views import (admin, chats, collections, demo, documents, evals, home, lab, search, search_index, settings,
+                        sharing)
 
     db.init_app(app)
     auth.init_app(app)
@@ -112,7 +113,7 @@ def create_app(test_config=None):
         if fill not in seed.fillers:
             seed.fillers.append(fill)
     # auth comes first: its before_request (load_user) must run before the others'.
-    for blueprint in (auth.bp, home.bp, documents.bp, collections.bp, search_index.bp, search.bp, chats.bp,
+    for blueprint in (auth.bp, home.bp, documents.bp, collections.bp, search_index.bp, search.bp, chats.bp, sharing.bp,
                       lab.bp, evals.bp, admin.bp, settings.bp, demo.bp):
         app.register_blueprint(blueprint)
 

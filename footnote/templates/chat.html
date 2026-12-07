@@ -4,6 +4,7 @@
 {% block title %}{{ chat.title }} - {{ APP_NAME }}{% endblock %}
 {% block content %}
   {% call page_head(chat.title, back=url_for('chats.index'), back_label='Chats') %}
+    <a class="button button-quiet" href="#share">{{ icon('link') }} Share</a>
     <form method="post" action="{{ url_for('chats.delete', chat_id=chat.id) }}" data-confirm="Delete this chat and its answers?">
       {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
     </form>
@@ -30,4 +31,30 @@
       <button class="button" type="submit" data-ask-button{% if busy %} disabled{% endif %}>{{ icon('chat') }} Ask</button>
     </div>
   </form>
+
+  <section class="card catalog-card share-card" id="share">
+    <h2>Share and Export</h2>
+    <div class="share-downloads">
+      <a class="button button-quiet button-small" href="{{ url_for('sharing.export_markdown', chat_id=chat.id) }}">{{ icon('download', 16) }} Markdown</a>
+      <a class="button button-quiet button-small" href="{{ url_for('sharing.export_word', chat_id=chat.id) }}">{{ icon('download', 16) }} Word</a>
+      <a class="button button-quiet button-small" href="{{ url_for('sharing.print_page', chat_id=chat.id) }}">{{ icon('file', 16) }} Print or PDF</a>
+    </div>
+    {% if share_link %}
+      <label class="field-label" for="share-link">Read-only link</label>
+      <div class="code-row share-row">
+        <input id="share-link" type="text" value="{{ share_link }}" readonly>
+        <button class="button button-quiet" type="button" data-copy="share-link" hidden>{{ icon('copy') }} Copy</button>
+        <a class="button button-quiet" href="{{ share_link }}" target="_blank" rel="noopener" data-share-open>{{ icon('external') }} Open</a>
+      </div>
+      <p class="muted small">Shared {{ chat.shared_at|ago }}. Anyone with the link sees the questions, the answers and the words they cite, never the whole documents.</p>
+      <form method="post" action="{{ url_for('sharing.unshare', chat_id=chat.id) }}" data-confirm="Stop sharing? The link stops working for everyone.">
+        {{ csrf() }}<button class="button button-small button-quiet" type="submit">{{ icon('x', 16) }} Stop sharing</button>
+      </form>
+    {% else %}
+      <p class="muted small">A read-only link shows this chat's questions, answers and the words they cite to anyone who has it. It never shows the whole documents, and you can stop it at any time.</p>
+      <form method="post" action="{{ url_for('sharing.share', chat_id=chat.id) }}">
+        {{ csrf() }}<button class="button button-small" type="submit">{{ icon('link', 16) }} Make a share link</button>
+      </form>
+    {% endif %}
+  </section>
 {% endblock %}

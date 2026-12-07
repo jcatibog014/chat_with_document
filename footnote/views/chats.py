@@ -19,7 +19,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, r
 from sqlalchemy import func, select
 
 from .. import (answers, budget, collections, db, documents, embeddings, llm, pricing, reranking, retrieval,
-               sources)
+               sharing, sources)
 from ..auth import login_required
 from ..dates import utcnow
 from ..models import Chat, ChatDocument, Document, Message, Setting, User
@@ -173,7 +173,7 @@ def show(chat_id):
     last = next((m for m in reversed(chat.messages) if m.role == "assistant"), None)
     defaults = (last.mode, last.k, last.rerank) if last else ("hybrid", retrieval.DEFAULT_K, False)
     return render_template("chat.html", chat=chat, turns=answers.turns(chat), busy=open_answer(chat) is not None,
-                           defaults=defaults, **page_values(s), **card_helpers())
+                           defaults=defaults, share_link=sharing.link(chat), **page_values(s), **card_helpers())
 
 
 def card_helpers():
