@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field, textarea, select %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ test_set.name }} - Test Sets - {{ APP_NAME }}{% endblock %}
+{% macro case_card(case, n=None) %}
+  <li class="eval-case{% if case.status == 'draft' %} is-draft{% endif %}">
+    <p class="eval-case-question">{% if n %}<span class="eval-case-n">{{ n }}</span>{% endif %}<strong>{{ case.question }}</strong></p>
+    {% if case.unanswerable %}
+      <p class="small"><span class="pill pill-warn">Unanswerable</span> <span class="muted">The right answer is that the documents don't say.</span></p>
+    {% else %}
+      <p class="small muted">{{ icon('file', 16) }} {{ titles.get(case.document_id, 'A deleted document') }}{% if case.source == 'generated' %} · written by {{ 'the practice writer' if practice else 'Claude' }}{% endif %}</p>
+      {% for quote in quotes_of(case) %}<blockquote class="eval-quote">{{ quote }}</blockquote>{% endfor %}
+    {% endif %}
+    {% if case.expected %}<p class="small"><span class="muted">A right answer:</span> {{ case.expected }}</p>{% endif %}
+    <div class="eval-case-actions">
+      {% if case.status == 'draft' %}
+        <form method="post" action="{{ url_for('evals.keep_case', set_id=test_set.id, case_id=case.id) }}">{{ csrf() }}<button class="button button-small" type="submit">{{ icon('check', 16) }} Keep</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('evals.delete_case', set_id=test_set.id, case_id=case.id) }}">{{ csrf() }}<button class="button button-small button-quiet" type="submit">{{ icon('trash', 16) }} Delete</button></form>
+    </div>
+  </li>
+{% endmacro %}
+{% block content %}
+  {% call page_head(test_set.name, url_for('evals.sets'), 'Test sets') %}
+    <form method="post" action="{{ url_for('evals.delete_set', set_id=test_set.id) }}" data-confirm="Delete the test set {{ test_set.name }}? Its questions and runs are deleted.">
+      {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
+    </form>
+  {% endcall %}
+  <p class="eval-set-meta muted">{{ plural(kept|length, 'question') }} about {{ test_set.collection.name if test_set.collection else 'all documents' }}{% if test_set.sample %} <span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</p>
+
+  <div class="index-layout">
+    <section class="eval-side">
+      {% if drafts %}
+        <div class="card catalog-card" id="drafts">
+          <h2>Check These Questions</h2>
+          <p class="muted small">Written from passages picked at random. Keep the good ones: a run only asks the questions you keep.</p>
+          <ul class="eval-cases">{% for case in drafts %}{{ case_card(case) }}{% endfor %}</ul>
+        </div>
+      {% endif %}
+      <div class="card catalog-card">
+        <h2>Questions</h2>
+        {% if kept %}
+          <ul class="eval-cases">{% for case in kept %}{{ case_card(case, loop.index) }}{% endfor %}</ul>
+        {% else %}
+          <p class="muted">No questions yet. Add one, or let {{ 'the practice writer' if practice else 'Claude' }} write some.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="eval-side">
+      <div class="card catalog-card">
+        <h2>Run It</h2>
+        {% if kept %}
+          <form method="post" action="{{ url_for('evals.start', set_id=test_set.id) }}" class="stack">
+            {{ csrf() }}
+            <fieldset class="choice-list">
+              <legend class="field-label">What to test</legend>
+              <label class="choice"><input type="radio" name="kind" value="retrieval" checked> <span><strong>Search only</strong> <span class="muted">Does search find the gold quotes? Free with the practice embedder.</span></span></label>
+              <label class="choice"><input type="radio" name="kind" value="answer"> <span><strong>Search and answer</strong> <span class="muted">{{ 'Practice answers and a practice judge: free.' if practice else 'Claude answers each question, and a judge checks it. You see the cost first.' }}</span></span></label>
+            </fieldset>
+            {% set index_list = [] %}{% for c in chunk_sets %}{% set _ = index_list.append((c.id, c.name)) %}{% endfor %}
+            {{ select('index', 'Index', index_list, main.id) }}
+            <div class="field-row">
+              {{ select('mode', 'Search by', modes.items()|list, 'hybrid') }}
+              {% set k_list = [] %}{% for n in top_ks %}{% set _ = k_list.append((n, 'Top ' ~ n)) %}{% endfor %}
+              {{ select('k', 'Passages', k_list, 5) }}
+            </div>
+            <label class="check-line"><input type="checkbox" name="rerank" value="1"> <span>Rerank the passages</span></label>
+            <div class="form-actions"><button class="button" type="submit">{{ icon('gauge') }} Run the test</button></div>
+          </form>
+        {% else %}
+          <p class="muted">Keep at least one question first.</p>
+        {% endif %}
+      </div>
+
+      <div class="card catalog-card" id="add">
+        <h2>Add a Question</h2>
+        {% if test_set.cases|length >= cases_most %}
+          <p class="muted">This set has {{ cases_most }} questions, the most there can be.</p>
+        {% else %}
+          <form method="post" action="{{ url_for('evals.add_case', set_id=test_set.id) }}" class="stack">
+            {{ csrf() }}
+            {{ textarea('question', 'Question', '', attrs='required maxlength="1000" rows="2" placeholder="How many vacation days do new staff get?"') }}
+            {% set doc_list = [('', 'Find it in any document')] %}{% for d in docs %}{% set _ = doc_list.append((d.id, d.title)) %}{% endfor %}
+            {{ select('document', 'The answer is in', doc_list, '') }}
+            {{ textarea('quotes', 'The words that answer it', '', hint='Copied from the document, one quote a line', attrs='rows="3" maxlength="3000"') }}
+            {{ textarea('expected', 'What a right answer says', '', hint='For the judge', attrs='rows="2" maxlength="600"') }}
+            <label class="check-line"><input type="checkbox" name="unanswerable" value="1"> <span>The documents can't answer it</span></label>
+            <div class="form-actions"><button class="button" type="submit">{{ icon('plus') }} Add the question</button></div>
+          </form>
+        {% endif %}
+      </div>
+
+      <div class="card catalog-card">
+        <h2>Write Questions</h2>
+        <p class="muted small">{{ 'The practice writer' if practice else 'Claude' }} picks {{ count }} passages at random and writes a question about each, with the words that answer it. You check them before they count.</p>
+        <form method="post" action="{{ url_for('evals.generate', set_id=test_set.id) }}">
+          {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('sparkle') }} Write {{ count }} questions</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  {% if runs %}
+    <h2 class="section-title">Runs of This Set</h2>
+    <div class="table-wrap card">
+      <table class="table">
+        <thead><tr><th>When</th><th>Test</th><th>Settings</th><th class="num">Recall</th><th class="num">MRR</th><th class="num">Correct</th></tr></thead>
+        <tbody>
+          {% for run in runs %}{% set m = metrics_of(run) %}
+            <tr>
+              <td><a href="{{ url_for('evals.show_run', run_id=run.id) }}">{{ run.created_at|when }}</a></td>
+              <td>{{ kinds[run.kind] }}{% if run.status != 'done' %} <span class="pill {{ 'pill-danger' if run.status == 'failed' else 'pill-accent' }}">{{ run.status|capitalize }}</span>{% endif %}</td>
+              <td>{{ label(run) }}</td>
+              <td class="num">{{ show('recall', m.get('recall')) }}</td>
+              <td class="num">{{ show('mrr', m.get('mrr')) }}</td>
+              <td class="num">{{ show('correct', m.get('correct')) if run.kind == 'answer' else '–' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

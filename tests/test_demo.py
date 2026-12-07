@@ -2,7 +2,7 @@
 import pytest
 
 from footnote import answers, db, demo_samples
-from footnote.models import Chat, Document
+from footnote.models import Chat, Document, EvalRun, TestSet
 
 from .conftest import text, words
 
@@ -34,8 +34,8 @@ def test_the_welcome_toast_says_who_you_are(app):
 
 @pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/library/collections",
                                  "/library/collections/new", "/documents/new", "/search", "/chats",
-                                 "/chats/new", "/lab/compare", "/lab/indexes", "/settings/account",
-                                 "/settings/usage"])
+                                 "/chats/new", "/lab/compare", "/lab/indexes", "/lab/sets", "/lab/runs",
+                                 "/lab/runs/compare", "/settings/account", "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -166,3 +166,27 @@ def test_the_lab_opens_with_an_example_comparison(app, demo):
     assert "Sinag Solar Customer FAQ" in page
     indexes = words(client.get("/lab/indexes"))
     assert "Small windows" in indexes and "Sample" in indexes and "Main" in indexes
+
+
+def test_the_demo_has_a_sample_test_set_with_runs_to_compare(app, demo):
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        test_set = s.query(TestSet).filter_by(user_id=user_id).one()
+        runs = s.query(EvalRun).filter_by(user_id=user_id).order_by(EvalRun.created_at).all()
+        assert test_set.sample and test_set.name == demo_samples.TEST_SET
+        kept = [case for case in test_set.cases if case.status == "kept"]
+        assert len(kept) == len(demo_samples.TEST_CASES)
+        assert all(case.spans != "[]" for case in kept if not case.unanswerable)   # every gold quote was found
+        assert [(run.kind, run.mode, run.status, run.sample) for run in runs] == [
+            ("answer", "hybrid", "done", True), ("retrieval", "keyword", "done", True),
+            ("retrieval", "hybrid", "done", True)]
+        ids = [run.id for run in runs]
+    page = words(client.get(f"/lab/sets/{test_set.id}"))
+    assert "Check These Questions" in page and "How should I clean my solar panels" in page
+    assert "Unanswerable" in page and "Sample" in page
+    run = words(client.get(f"/lab/runs/{ids[0]}"))
+    assert "Right citations" in run and "Practice answers and judge" in run
+    assert "What the Judge Checked" in words(client.get(f"/lab/runs/{ids[0]}/cases/1"))
+    compare = words(client.get("/lab/runs/compare"))
+    assert "Words · top 5" in compare and "Hybrid · top 5" in compare and "Better" in compare

@@ -15,14 +15,17 @@ rewrite, the search, the citations), but their answers are WRITTEN here, not
 Claude's: a scripted FakeClaude says each sentence and names the words it cites,
 and the real code finds them in the passages the search returned. They cost
 nothing, and each says "Sample answer" on the page.
+
+The sample TEST SET has gold quotes copied from these documents, and its sample
+RUNS are real runs (evals.execute) with the practice embedder, answers and judge.
 """
 from datetime import timedelta
 from pathlib import Path
 
 from flask import current_app
 
-from . import answers, documents, embeddings, indexing, llm, parsing
-from .models import Chat, ChatDocument, Collection, CollectionDocument, Document, Message
+from . import answers, documents, embeddings, evals, indexing, llm, parsing
+from .models import Chat, ChatDocument, Collection, CollectionDocument, Document, Message, TestSet
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
 
@@ -158,4 +161,73 @@ def fill_chats(s, me, moment):
                 pass
             answer.feedback, answer.sample, answer.took_ms = feedback, True, 0
         chat.updated_at = when + timedelta(minutes=2 * (len(turns) - 1))
+    s.flush()
+
+
+# The sample test set: (question, document title, gold quotes, what a right answer says).
+# A document of None marks a question the documents can't answer.
+HANDBOOK, MANUAL = "Sinag Solar Staff Handbook", "SB-5 Home Battery User Manual"
+FAQ, NOTES = "Sinag Solar Customer FAQ", "Q3 2026 Planning Meeting Notes"
+TEST_SET = "Sinag Solar Basics"
+TEST_CASES = [
+    ("How many vacation days do regular employees get?", HANDBOOK,
+     ["Regular employees earn 15 days of vacation leave a year"], "15 days a year."),
+    ("Can unused vacation days be carried over to next year?", HANDBOOK,
+     ["You may carry over up to 5 unused vacation days into the next year.",
+      "Carried-over days must be used by 31 March or they are lost."],
+     "Yes, up to 5 days, used by 31 March."),
+    ("When do I need a medical certificate for sick leave?", HANDBOOK,
+     ["For sick leave of more than two days in a row, upload a medical certificate"],
+     "For more than two sick days in a row."),
+    ("How much is the meal allowance on field trips?", HANDBOOK,
+     ["Meals on field trips are covered up to PHP 500 a day."], "Up to PHP 500 a day."),
+    ("What should installers do when there is lightning?", HANDBOOK,
+     ["Stop all roof and electrical work when lightning is near."], "Stop all roof and electrical work."),
+    ("What does a red light on the battery mean?", MANUAL,
+     ["Red | A fault: the battery has stopped."], "A fault: the battery has stopped."),
+    ("What does error E03 mean?", MANUAL,
+     ["E03 | Communication lost with the inverter"], "Communication with the inverter was lost."),
+    ("How long is the SB-5 battery warranty?", MANUAL,
+     ["The SB-5 has a 10-year warranty or 6,000 cycles, whichever comes first."],
+     "10 years or 6,000 cycles, whichever comes first."),
+    ("How long does net metering approval take?", FAQ,
+     ["Approval usually takes 30 to 60 days."], "Usually 30 to 60 days."),
+    ("When will the Cebu warehouse open?", NOTES,
+     ["We will open a small warehouse in Cebu by October"], "By October."),
+    ("What is the dress code for the Christmas party?", None, [], ""),
+    ("How many parking slots does the Manila office have?", None, [], ""),
+]
+# A question "written" from a passage, waiting to be checked: it shows how review works.
+DRAFT_CASE = ("How should I clean my solar panels in the dry season?", FAQ,
+              ["In the dry months, rinse them with plain water early in the morning or late in the afternoon, "
+               "when the panels are cool."],
+              "Rinse them with plain water early or late in the day, when they are cool.")
+# The sample runs: (kind, mode, k, made this many hours ago). Compare opens on the two newest:
+# words search, then hybrid, so it shows what searching by meaning too adds.
+TEST_RUNS = [("answer", "hybrid", 5, 30), ("retrieval", "keyword", 5, 26), ("retrieval", "hybrid", 5, 20)]
+
+
+def fill_evals(s, me, moment):
+    """The sample test set and three real runs of it (practice embedder, answers and judge: free)."""
+    app = current_app._get_current_object()
+    titles = {document.title: document.id for document in s.query(Document).filter_by(user_id=me.id)}
+    test_set = TestSet(user_id=me.id, name=TEST_SET, sample=True, created_at=moment - timedelta(days=2))
+    s.add(test_set)
+    s.flush()
+    for question, title, quotes, expected in TEST_CASES:
+        evals.add_case(s, me, test_set, question, "\n".join(quotes), expected, title is None,
+                       titles[title] if title else None)
+    question, title, quotes, expected = DRAFT_CASE
+    evals.add_case(s, me, test_set, question, "\n".join(quotes), expected, False, titles[title],
+                   source="generated", status="draft")
+    main = indexing.main_set(s, app, me)
+    writer = llm.FakeClaude()
+    for kind, mode, k, hours in TEST_RUNS:
+        run = evals.new_run(s, app, me, test_set, kind, main, mode, k, False, sample=True,
+                            moment=moment - timedelta(hours=hours))
+        run.practice, run.model = True, ""
+        evals.execute(s, app, run.id, client=writer, commit=False)
+        run.finished_at = run.updated_at = run.created_at
+        for result in run.results:
+            result.took_ms = 0
     s.flush()

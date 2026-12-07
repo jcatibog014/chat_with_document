@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf %}
+{% from "_icons.html" import icon %}
+{% block title %}Run {{ test_set.name }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Run the Test', url_for('evals.show_set', set_id=test_set.id), test_set.name) }}
+  <section class="card catalog-card eval-confirm">
+    <h2>{{ kinds[kind] }}: {{ cents(cost)|capitalize }}</h2>
+    <dl class="facts">
+      <div><dt>Questions</dt><dd>{{ cases }}</dd></div>
+      <div><dt>Index</dt><dd>{{ chunk_set.name }}</dd></div>
+      <div><dt>Search by</dt><dd>{{ modes[mode] }}, top {{ k }}{% if rerank %}, reranked{% endif %}</dd></div>
+      <div><dt>Estimate</dt><dd>{{ dollars(cost) }}</dd></div>
+    </dl>
+    {% if kind == 'answer' %}
+      <p class="muted">Claude answers each question from the passages found, then a judge (Claude again, thinking less) checks every claim against its citations. The cost is an estimate: long answers cost a little more. You can run {{ per_day }} answer tests a day.</p>
+    {% else %}
+      <p class="muted">Each question is embedded with Voyage to search by meaning. The cost is an estimate.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('evals.start', set_id=test_set.id) }}" class="form-actions">
+      {{ csrf() }}
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input type="hidden" name="index" value="{{ chunk_set.id }}">
+      <input type="hidden" name="mode" value="{{ mode }}">
+      <input type="hidden" name="k" value="{{ k }}">
+      {% if rerank %}<input type="hidden" name="rerank" value="1">{% endif %}
+      <input type="hidden" name="confirmed" value="1">
+      <a class="button button-quiet" href="{{ url_for('evals.show_set', set_id=test_set.id) }}">Cancel</a>
+      <button class="button" type="submit">{{ icon('gauge') }} Run it ({{ cents(cost) }})</button>
+    </form>
+  </section>
+{% endblock %}

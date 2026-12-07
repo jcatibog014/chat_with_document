@@ -303,28 +303,34 @@ def run(s, app, user, answer, client=None, commit=True):
     yield "done", None
 
 
-def keep_citations(answer, written, hits, places, documents):
-    """Each citation of the answer, as a Citation row: the passage's number in this answer,
-    where it sits in the answer's text, and the cited sentences' place in the document."""
-    number, at = {}, 0
-    for block in written.blocks:
+def cited_places(written, places):
+    """Each citation of a written answer: (block number, the block's start and end in the answer's
+    text, the search result's index, the cited sentences' start and end in the document)."""
+    at = 0
+    for b, block in enumerate(written.blocks):
         start, at = at, at + len(block["text"])
         for found in block["citations"]:
             i = found["search_result_index"]
-            if not 0 <= i < len(hits):
+            if not 0 <= i < len(places):
                 continue
             spans = places[i]
             first, last = max(0, found["start_block_index"]), min(len(spans), found["end_block_index"])
-            if first >= last:
-                continue
-            chunk = hits[i].chunk
-            document = documents[chunk.document_id]
-            start_char, end_char = spans[first][0], spans[last - 1][1]
-            answer.citations.append(Citation(
-                n=number.setdefault(i, len(number) + 1), document_id=document.id, chunk_id=chunk.id,
-                page=page_at(document, start_char), heading=chunk.heading, answer_start=start, answer_end=at,
-                start_char=start_char, end_char=end_char,
-                cited_text=document.text[start_char:end_char][:5000]))
+            if first < last:
+                yield b, start, at, i, spans[first][0], spans[last - 1][1]
+
+
+def keep_citations(answer, written, hits, places, documents):
+    """Each citation of the answer, as a Citation row: the passage's number in this answer,
+    where it sits in the answer's text, and the cited sentences' place in the document."""
+    number = {}
+    for _, start, end, i, start_char, end_char in cited_places(written, places):
+        chunk = hits[i].chunk
+        document = documents[chunk.document_id]
+        answer.citations.append(Citation(
+            n=number.setdefault(i, len(number) + 1), document_id=document.id, chunk_id=chunk.id,
+            page=page_at(document, start_char), heading=chunk.heading, answer_start=start, answer_end=end,
+            start_char=start_char, end_char=end_char,
+            cited_text=document.text[start_char:end_char][:5000]))
     # The text is saved stripped: keep the places inside it.
     lead = len(written.text) - len(written.text.lstrip())
     for citation in answer.citations:

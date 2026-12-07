@@ -99,7 +99,7 @@ def create_app(test_config=None):
             raise RuntimeError("Set the DATABASE_URL environment variable on Render (Neon's connection string).")
 
     from . import auth, cli, db, demo_samples, formatting, seed
-    from .views import chats, collections, demo, documents, home, lab, search, search_index, settings
+    from .views import admin, chats, collections, demo, documents, evals, home, lab, search, search_index, settings
 
     db.init_app(app)
     auth.init_app(app)
@@ -107,12 +107,13 @@ def create_app(test_config=None):
     seed.init_app(app)
     cli.init_app(app)
     # The library first: the collections hold its documents, and the chats search them.
-    for fill in (demo_samples.fill, demo_samples.fill_lab, demo_samples.fill_collections, demo_samples.fill_chats):
+    for fill in (demo_samples.fill, demo_samples.fill_lab, demo_samples.fill_collections, demo_samples.fill_chats,
+                 demo_samples.fill_evals):
         if fill not in seed.fillers:
             seed.fillers.append(fill)
     # auth comes first: its before_request (load_user) must run before the others'.
     for blueprint in (auth.bp, home.bp, documents.bp, collections.bp, search_index.bp, search.bp, chats.bp,
-                      lab.bp, settings.bp, demo.bp):
+                      lab.bp, evals.bp, admin.bp, settings.bp, demo.bp):
         app.register_blueprint(blueprint)
 
     from .dates import utcnow

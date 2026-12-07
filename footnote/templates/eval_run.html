@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf %}
+{% from "_icons.html" import icon %}
+{% block title %}Run - {{ run.test_set.name }} - {{ APP_NAME }}{% endblock %}
+{% macro yes_no(value) %}{% if value is none %}–{% elif value %}{{ icon('check', 16) }}<span class="visually-hidden">Yes</span>{% else %}{{ icon('x', 16) }}<span class="visually-hidden">No</span>{% endif %}{% endmacro %}
+{% block content %}
+  {% call page_head(run.test_set.name, url_for('evals.runs'), 'Runs') %}
+    <form method="post" action="{{ url_for('evals.delete_run', run_id=run.id) }}" data-confirm="Delete this run?">
+      {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
+    </form>
+  {% endcall %}
+  <dl class="facts eval-facts">
+    <div><dt>Test</dt><dd>{{ kinds[run.kind] }}{% if run.sample %} <span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</dd></div>
+    <div><dt>Index</dt><dd>{{ run.index_name or 'Deleted' }}</dd></div>
+    <div><dt>Search by</dt><dd>{{ label(run).rsplit(' · ', 1)[0] }}</dd></div>
+    {% if run.kind == 'answer' %}<div><dt>Answers by</dt><dd>{{ 'Practice answers and judge' if run.practice else run.model }}</dd></div>{% endif %}
+    <div><dt>Ran</dt><dd>{{ run.created_at|when }}</dd></div>
+    <div><dt>Cost</dt><dd>{{ 'Free' if not run.cost_micros else dollars(run.cost_micros) }}{% if run.estimate_micros %} <span class="muted small">(estimate {{ dollars(run.estimate_micros) }})</span>{% endif %}</dd></div>
+  </dl>
+  {% if run.index_how %}<p class="muted small eval-how">{{ run.index_how }}</p>{% endif %}
+
+  {% if run.status == 'running' %}
+    <div class="index-status" data-status-url="{{ url_for('evals.status', run_id=run.id) }}" role="status">
+      <p class="index-status-words"><span class="spinner" aria-hidden="true"></span><span data-status-words>{{ progress.words }}</span></p>
+      <progress max="{{ run.total or 1 }}" value="{{ run.done }}" aria-label="Questions done">{{ run.done }} of {{ run.total }}</progress>
+      <noscript><p class="muted small"><a href="">Reload the page</a> to see how far it is.</p></noscript>
+    </div>
+  {% elif run.status == 'failed' %}
+    <div class="index-status is-problem" role="status"><p class="index-status-words">{{ icon('alert') }} <span>{{ run.error }}</span></p></div>
+  {% endif %}
+
+  {% if run.results %}
+    <ul class="eval-tiles">
+      {% for key, name, note in rows %}
+        <li class="eval-tile">
+          <span class="eval-tile-value">{{ show(key, metrics.get(key)) }}</span>
+          <span class="eval-tile-name">{{ name|replace('@k', '@' ~ run.k) }}</span>
+          <span class="eval-tile-note">{{ note|replace('top k', 'top ' ~ run.k) }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="section-title">Each Question</h2>
+    <div class="table-wrap card">
+      <table class="table eval-results">
+        <thead><tr>
+          <th class="num">#</th><th>Question</th><th>{{ 'Correct' if run.kind == 'answer' else 'Found' }}</th>
+          {% if run.kind == 'answer' %}<th>Cited right</th><th class="num">Grounded</th>
+          {% else %}<th class="num">Recall</th><th class="num">nDCG</th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for result in run.results %}
+            <tr>
+              <td class="num">{{ result.n }}</td>
+              <td><a href="{{ url_for('evals.show_case', run_id=run.id, n=result.n) }}">{{ result.question }}</a>
+                {% if result.unanswerable %}<span class="pill pill-warn">Unanswerable</span>{% endif %}</td>
+              <td>{{ outcomes[result.id] }}</td>
+              {% if run.kind == 'answer' %}
+                <td>{{ yes_no(result.cited_right) }}</td>
+                <td class="num">{{ show('grounded', result.grounded) }}</td>
+              {% else %}
+                <td class="num">{{ show('recall', result.recall) }}</td>
+                <td class="num">{{ show('ndcg', result.ndcg) }}</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

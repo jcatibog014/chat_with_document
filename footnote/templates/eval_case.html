@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_icons.html" import icon %}
+{% block title %}Question {{ result.n }} - Run - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Question ' ~ result.n ~ ' of ' ~ run.results|length, url_for('evals.show_run', run_id=run.id), run.test_set.name) }}
+  <section class="card catalog-card eval-case-head">
+    <p class="eval-case-question"><strong>{{ result.question }}</strong></p>
+    <p class="small">
+      {% if result.unanswerable %}<span class="pill pill-warn">Unanswerable</span>{% endif %}
+      <span class="muted">{{ label(run) }} · {{ 'Correct: ' if run.kind == 'answer' else '' }}{{ outcome }}{% if result.cost_micros %} · {{ dollars(result.cost_micros) }}{% endif %}</span>
+    </p>
+    {% if result.unanswerable %}
+      <p class="muted small">The documents can't answer this. The right result is to find nothing close{{ ' and say so' if run.kind == 'answer' else '' }}.{% if run.kind == 'retrieval' %} Search {{ 'found nothing close' if result.weak else 'still found passages it thought were close' }}.{% endif %}</p>
+    {% elif case %}
+      <h2 class="eval-sub">The Gold Quotes</h2>
+      {% for quote in quotes %}<blockquote class="eval-quote">{{ quote }}</blockquote>{% endfor %}
+      <p class="muted small">{% if result.first_rank %}The first passage that holds a gold quote is number {{ result.first_rank }}. Recall {{ show('recall', result.recall) }}, nDCG {{ show('ndcg', result.ndcg) }}.{% else %}No passage in the top {{ run.k }} holds a gold quote.{% endif %}</p>
+    {% else %}
+      <p class="muted small">This question was deleted from its test set after the run.</p>
+    {% endif %}
+  </section>
+
+  {% if run.kind == 'answer' %}
+    <section class="card catalog-card">
+      <h2>The Answer</h2>
+      <p class="eval-answer">{{ result.answer }}</p>
+      {% if claims %}
+        <h3 class="eval-sub">What the Judge Checked</h3>
+        <ol class="eval-claims">
+          {% for claim in claims %}
+            <li class="{{ 'is-supported' if claim.supported else 'is-unsupported' }}">
+              <span class="eval-claim-mark">{{ icon('check' if claim.supported else 'x', 16) }} {{ 'Supported' if claim.supported else 'Not supported' }}</span>
+              <span>{{ claim.text }}</span>
+              {% for words in claim.cited %}<blockquote class="eval-quote">{{ words }}</blockquote>{% else %}<span class="muted small">No citation.</span>{% endfor %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+      {% if citations %}
+        <p class="small">{% for c in citations %}<span class="pill {{ 'pill-ok' if c.right else 'pill-accent' }}">{{ c.title }}{{ ': gold' if c.right else '' }}</span> {% endfor %}</p>
+      {% endif %}
+      {% if result.note %}<p class="eval-note"><strong>Judge:</strong> {{ result.note }}</p>{% endif %}
+    </section>
+  {% endif %}
+
+  <h2 class="section-title">Passages Found</h2>
+  {% if hits %}
+    <ol class="passages eval-hits">
+      {% for hit in hits %}
+        <li class="passage{% if hit.golds %} is-gold{% endif %}">
+          <p class="passage-head"><span class="result-rank" aria-label="Rank {{ loop.index }}">{{ loop.index }}</span>
+            <span class="result-doc">{{ hit.title or 'A deleted document' }}</span>{% if hit.page %}<span>p. {{ hit.page }}</span>{% endif %}
+            {% if hit.heading %}<span class="passage-path">{{ hit.heading|replace(' > ', ' › ') }}</span>{% endif %}
+            {% if hit.golds %}<span class="pill pill-ok">{{ icon('check', 14) }} Holds the gold</span>{% endif %}</p>
+          <p class="passage-text eval-passage">{{ hit.html }}{% if hit.text|length >= 700 %}…{% endif %}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">Search found no passages.</p>
+  {% endif %}
+
+  <nav class="eval-pager" aria-label="Questions">
+    {% if before %}<a class="button button-quiet" href="{{ url_for('evals.show_case', run_id=run.id, n=before) }}">{{ icon('back', 16) }} Question {{ before }}</a>{% endif %}
+    {% if after %}<a class="button button-quiet" href="{{ url_for('evals.show_case', run_id=run.id, n=after) }}">Question {{ after }} {{ icon('arrow', 16) }}</a>{% endif %}
+  </nav>
+{% endblock %}

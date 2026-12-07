@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field, select %}
+{% from "_icons.html" import icon %}
+{% block title %}Test Sets - Lab - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Lab') }}
+  {% include "_lab_tabs.html" %}
+  <div class="index-layout">
+    <section>
+      {% if sets %}
+        <ul class="lab-index-list">
+          {% for test_set in sets %}{% set run = latest[test_set.id] %}
+            <li class="card catalog-card eval-set-card">
+              <h2 class="row-title"><a href="{{ url_for('evals.show_set', set_id=test_set.id) }}">{{ test_set.name }}</a>
+                {% if test_set.sample %}<span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</h2>
+              <p class="muted">{{ plural(kept(test_set)|length, 'question') }} · {{ test_set.collection.name if test_set.collection else 'All documents' }}</p>
+              {% if run %}{% set m = metrics_of(run) %}
+                <p class="small">Last run {{ run.created_at|ago }}: {{ label(run) }} · recall {{ show('recall', m.get('recall')) }} · MRR {{ show('mrr', m.get('mrr')) }}{% if run.kind == 'answer' %} · correct {{ show('correct', m.get('correct')) }}{% endif %}</p>
+              {% else %}
+                <p class="small muted">Not run yet.</p>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="room muted small">{{ plural(sets|length, 'test set') }} of {{ most }}.</p>
+      {% else %}
+        <div class="card catalog-card">
+          <h2>No Test Sets Yet</h2>
+          <p class="muted">A test set is a list of questions whose answers you know, with the words in a document that answer each one. Running it shows how well search finds those words, and how well the answers use them.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card catalog-card">
+      <h2>New Test Set</h2>
+      {% if sets|length >= most %}
+        <p class="muted">You have {{ most }} test sets, the most there can be. Delete one to make another.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('evals.create') }}" class="stack">
+          {{ csrf() }}
+          {{ field('name', 'Name', '', attrs='required maxlength="80" placeholder="Policy questions"') }}
+          {% set choices = [('', 'All documents')] %}
+          {% for collection, count in shelf %}{% set _ = choices.append((collection.id, collection.name)) %}{% endfor %}
+          {{ select('collection', 'Questions about', choices, '') }}
+          <div class="form-actions"><button class="button" type="submit">{{ icon('plus') }} Make the test set</button></div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

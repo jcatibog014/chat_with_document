@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_icons.html" import icon %}
+{% block title %}Runs - Lab - {{ APP_NAME }}{% endblock %}
+{% macro run_choices(name, title, chosen) %}
+  <label class="field">
+    <span class="field-label">{{ title }}</span>
+    <select name="{{ name }}">
+      {% for run in done %}<option value="{{ run.id }}"{% if run.id == chosen %} selected{% endif %}>{{ run.test_set.name }} · {{ label(run) }} · {{ run.created_at|short_day }}</option>{% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+{% block content %}
+  {{ page_head('Lab') }}
+  {% include "_lab_tabs.html" %}
+  {% if runs %}
+    {% if done|length > 1 %}
+      <form class="card catalog-card eval-compare-form" method="get" action="{{ url_for('evals.compare') }}">
+        <h2>Compare Two Runs</h2>
+        <div class="field-row">
+          {{ run_choices('a', 'Run A', first) }}
+          {{ run_choices('b', 'Run B', second) }}
+        </div>
+        <div class="form-actions"><button class="button" type="submit">{{ icon('compare') }} Compare</button></div>
+      </form>
+    {% endif %}
+    <div class="table-wrap card">
+      <table class="table eval-runs">
+        <thead><tr><th>When</th><th>Test set</th><th>Settings</th><th class="num">Hit</th><th class="num">Recall</th><th class="num">MRR</th><th class="num">Correct</th><th class="num">Cost</th></tr></thead>
+        <tbody>
+          {% for run in runs %}{% set m = metrics_of(run) %}
+            <tr>
+              <td><a href="{{ url_for('evals.show_run', run_id=run.id) }}">{{ run.created_at|when }}</a>
+                {% if run.sample %}<span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}
+                {% if run.status != 'done' %}<span class="pill {{ 'pill-danger' if run.status == 'failed' else 'pill-accent' }}">{{ run.status|capitalize }}</span>{% endif %}</td>
+              <td>{{ run.test_set.name }}<br><span class="muted small">{{ kinds[run.kind] }}</span></td>
+              <td>{{ label(run) }}</td>
+              <td class="num">{{ show('hit', m.get('hit')) }}</td>
+              <td class="num">{{ show('recall', m.get('recall')) }}</td>
+              <td class="num">{{ show('mrr', m.get('mrr')) }}</td>
+              <td class="num">{{ show('correct', m.get('correct')) if run.kind == 'answer' else '–' }}</td>
+              <td class="num">{{ 'Free' if not run.cost_micros else dollars(run.cost_micros) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card catalog-card">
+      <h2>No Runs Yet</h2>
+      <p class="muted">Run a test set to see how well search and answers do. <a href="{{ url_for('evals.sets') }}">Go to the test sets</a>.</p>
+    </div>
+  {% endif %}
+{% endblock %}
