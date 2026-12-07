@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, field %}
+{% from "_icons.html" import icon %}
+{% set title = 'Edit ' ~ collection.name if collection else 'New Collection' %}
+{% block title %}{{ title }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% if collection %}
+    {{ page_head(title, back=url_for('collections.show', collection_id=collection.id), back_label=collection.name) }}
+  {% else %}
+    {{ page_head(title, back=url_for('collections.index'), back_label='Collections') }}
+  {% endif %}
+  <form method="post" class="card catalog-card stack new-chat">
+    {{ csrf() }}
+    {{ field('name', 'Name', form.get('name'), errors.name, attrs='required maxlength="80" autofocus') }}
+    {{ field('note', 'Note', form.get('note'), hint='Optional', attrs='maxlength="200" placeholder="What the documents have in common"') }}
+    <fieldset class="doc-picks">
+      <legend class="field-label">Documents in it</legend>
+      {% if docs %}
+        <div class="doc-pick-list">
+          {% for document in docs %}
+            <label class="check-line"><input type="checkbox" name="documents" value="{{ document.id }}"{% if document.id in picked %} checked{% endif %}> <span>{{ document.title }}</span></label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Your library is empty. <a href="{{ url_for('documents.new') }}">Add a document</a> first.</p>
+      {% endif %}
+    </fieldset>
+    <div class="form-actions"><button class="button" type="submit">{{ icon('check') }} {{ 'Save the collection' if collection else 'Make the collection' }}</button></div>
+  </form>
+{% endblock %}

@@ -168,8 +168,22 @@ def practice_rewrite(question, last_question):
 # ---------- Answering ----------
 
 def documents_of(chat):
-    """The document ids a chat searches (None: all of them)."""
-    return [document.id for document in chat.documents] if chat.scope == "chosen" else None
+    """The document ids a chat searches (None: all of them). A collection's are read now, so a
+    document added to the collection is searched from the next question on."""
+    if chat.scope == "chosen":
+        return [document.id for document in chat.documents]
+    if chat.scope == "collection":
+        return [document.id for document in chat.collection.documents] if chat.collection else []
+    return None
+
+
+def nothing_to_search(chat):
+    """Why a chat has no documents left to search (its words for the page)."""
+    if chat.scope == "collection":
+        if chat.collection is None:
+            return "The collection this chat searched was deleted. Start a new chat."
+        return f"The collection {chat.collection.name} has no documents. Add some to it, then ask again."
+    return "The documents this chat searched were deleted. Start a new chat."
 
 
 def save(s, commit):
@@ -207,12 +221,17 @@ def run(s, app, user, answer, client=None, commit=True):
     if query != question.text:
         yield "query", query
 
+    searched = documents_of(chat)
+    if searched == []:
+        answer.cost_micros = cost
+        yield fail(nothing_to_search(chat))
+        return
     yield "status", "Searching your documents"
     main = indexing.main_set(s, app, user)
     answer.chunk_set_id = main.id
     try:
         found = retrieval.search(s, app, user, main, query, answer.mode, answer.k, answer.rerank,
-                                 documents_of(chat), moment)
+                                 searched, moment)
     except retrieval.SearchProblem as problem:
         answer.cost_micros = cost
         yield fail(str(problem))

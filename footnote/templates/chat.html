@@ -10,7 +10,9 @@
   {% endcall %}
   <p class="chat-scope">
     {{ icon('library', 16) }}
-    <span>{% if chat.scope == 'all' %}Searches all your documents{% else %}Searches {{ chat.documents|map(attribute='title')|join(', ') or 'no documents (they were deleted)' }}{% endif %}</span>
+    <span>{% if chat.scope == 'all' %}Searches all your documents
+      {%- elif chat.scope == 'collection' %}{% if chat.collection %}Searches the collection <a href="{{ url_for('collections.show', collection_id=chat.collection.id) }}">{{ chat.collection.name }}</a>{% else %}Searched a collection that was deleted{% endif %}
+      {%- else %}Searches {{ chat.documents|map(attribute='title')|join(', ') or 'no documents (they were deleted)' }}{% endif %}</span>
     {% if chat.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
   </p>
   <ol class="chat-turns" data-turns>

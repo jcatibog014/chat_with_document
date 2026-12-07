@@ -32,7 +32,8 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/search", "/chats",
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/library/collections",
+                                 "/library/collections/new", "/documents/new", "/search", "/chats",
                                  "/chats/new", "/settings/account", "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
@@ -125,3 +126,32 @@ def test_the_demo_has_sample_chats_with_every_sentence_cited(app, demo):
     assert "Searched for: Can I carry the unused ones over?" in page
     assert "The documents don't say" in words(client.get(f"/chats/{chats[2].id}"))
 
+
+
+def test_the_demo_has_sample_collections_and_a_chat_about_one(app, demo):
+    from footnote.models import Collection
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        found = {c.name: c for c in s.query(Collection).filter_by(user_id=user_id)}
+        assert set(found) == {name for name, _, _, _ in demo_samples.COLLECTIONS}
+        assert all(c.sample for c in found.values())
+        support = found["Customer Support"]
+        assert {d.title for d in support.documents} == {"SB-5 Home Battery User Manual", "Sinag Solar Customer FAQ"}
+        chat = s.query(Chat).filter_by(user_id=user_id, collection_id=support.id).one()
+        support_id, chat_id = support.id, chat.id
+    page = words(client.get("/library/collections"))
+    assert "Customer Support" in page and "HR and Policies" in page and "Sample" in page
+    assert "What does a red light on the battery mean?" in words(client.get(f"/library/collections/{support_id}"))
+    assert "Searches the collection Customer Support" in words(client.get(f"/chats/{chat_id}"))
+
+
+def test_a_sample_citation_opens_at_its_words(app, demo):
+    client, user_id = demo
+    with app.app_context():
+        chat = db.session().query(Chat).filter_by(user_id=user_id).order_by(Chat.id).first()
+        answer = answers.turns(chat)[0][1]
+        chat_id, answer_id, cited = chat.id, answer.id, answer.citations[0].cited_text
+    html = text(client.get(f"/chats/{chat_id}/answers/{answer_id}/sources/1"))
+    assert '<mark class="cited">' in html and " ".join(cited.split())[:40] in " ".join(html.split())
+    assert "Open the PDF at page" in html

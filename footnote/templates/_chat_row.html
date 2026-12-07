@@ -4,7 +4,7 @@
     <a href="{{ url_for('chats.show', chat_id=chat.id) }}">
       <span class="chat-row-title">{{ chat.title }}</span>
       <span class="chat-row-meta">
-        <span>{{ plural(questions, 'question') }} · {{ 'All documents' if chat.scope == 'all' else plural(chat.documents|length, 'document') }} · {{ chat.updated_at|ago }}</span>
+        <span>{{ plural(questions, 'question') }} · {% if chat.scope == 'all' %}All documents{% elif chat.scope == 'collection' %}{{ chat.collection.name if chat.collection else 'A deleted collection' }}{% else %}{{ plural(chat.documents|length, 'document') }}{% endif %} · {{ chat.updated_at|ago }}</span>
         {% if chat.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
       </span>
     </a>

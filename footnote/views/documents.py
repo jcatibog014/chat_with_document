@@ -5,7 +5,7 @@ import io
 from flask import Blueprint, current_app, flash, g, redirect, render_template, request, send_file, url_for
 from sqlalchemy import select
 
-from .. import chunking, db, documents, embeddings, indexing, parsing
+from .. import chunking, collections, db, documents, embeddings, indexing, parsing
 from ..auth import login_required
 from ..dates import utcnow
 from ..models import Chunk, ChunkSet
@@ -90,7 +90,8 @@ def show(document_id):
     document = documents.load(s, g.user, document_id)
     return render_template("document.html", document=document, pages=documents.page_blocks(document),
                            has_file=documents.original(s, document) is not None, tab="text",
-                           passage_count=passage_count(s, document))
+                           passage_count=passage_count(s, document),
+                           in_collections=collections.of_document(s, document))
 
 
 @bp.get("/documents/<int:document_id>/passages")

@@ -206,19 +206,46 @@ class Chunk(Base):
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
 
 
+class Collection(Base):
+    """A named group of the user's documents ("HR and Policies"). A document can be in many.
+    A chat, a search or a test set can be limited to one collection."""
+    __tablename__ = "collections"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    documents: Mapped[list[Document]] = relationship(secondary="collection_documents", order_by="Document.title")
+
+
+class CollectionDocument(Base):
+    """A document in a collection (many-to-many)."""
+    __tablename__ = "collection_documents"
+
+    collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True,
+                                             index=True)
+
+
 class Chat(Base):
     """One conversation about the user's documents.
 
     `scope` says which documents its questions search: "all" (every document, also ones
-    added later) or "chosen" (only those in chat_documents).
+    added later), "chosen" (only those in chat_documents) or "collection" (the documents
+    in `collection` at the time of each question).
     """
     __tablename__ = "chats"
-    __table_args__ = {"sqlite_autoincrement": True}  # share links (stage 9) name chats by id
+    __table_args__ = {"sqlite_autoincrement": True}  # share links name chats by id
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(160))
     scope: Mapped[str] = mapped_column(String(10), default="all", server_default="all")
+    collection_id: Mapped[int | None] = mapped_column(ForeignKey("collections.id", ondelete="SET NULL"), index=True)
     sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # the last question
@@ -226,6 +253,7 @@ class Chat(Base):
     messages: Mapped[list["Message"]] = relationship(back_populates="chat", order_by="Message.id",
                                                      cascade="all, delete-orphan", passive_deletes=True)
     documents: Mapped[list[Document]] = relationship(secondary="chat_documents", order_by="Document.title")
+    collection: Mapped[Collection | None] = relationship()
 
 
 class ChatDocument(Base):

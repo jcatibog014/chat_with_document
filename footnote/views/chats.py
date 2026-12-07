@@ -18,7 +18,8 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, r
                    stream_with_context, url_for)
 from sqlalchemy import func, select
 
-from .. import answers, budget, db, documents, embeddings, llm, pricing, reranking, retrieval
+from .. import (answers, budget, collections, db, documents, embeddings, llm, pricing, reranking, retrieval,
+               sources)
 from ..auth import login_required
 from ..dates import utcnow
 from ..models import Chat, ChatDocument, Document, Message, Setting, User
@@ -27,6 +28,7 @@ from . import home, settings
 bp = Blueprint("chats", __name__)
 MAX_CHATS, DEMO_MAX_CHATS = 200, 20
 MAX_QUESTIONS = 40   # in one chat
+SCOPES = ("all", "chosen", "collection")
 
 
 def load(s, chat_id):
@@ -111,22 +113,33 @@ def index():
 def new():
     s = db.session()
     docs = documents.listing(s, g.user)
+    shelf = [(collection, count) for collection, count in collections.listing(s, g.user)]
+    shelf_ids = {collection.id for collection, _ in shelf}
+    asked_for = request.args.get("collection", "")
     errors, form, chosen = {}, {"scope": "all"}, set()
+    if asked_for.isdigit() and int(asked_for) in shelf_ids:
+        form = {"scope": "collection", "collection": asked_for}
+    collection_id = None
     if request.method == "POST":
         form = request.form
         question = " ".join(request.form.get("question", "").split())
-        scope = "chosen" if request.form.get("scope") == "chosen" else "all"
+        scope = request.form.get("scope") if request.form.get("scope") in SCOPES else "all"
         chosen = {int(x) for x in request.form.getlist("documents") if x.isdigit()} & {d.id for d in docs}
         errors["question"] = question_problem(question)
         if scope == "chosen" and not chosen:
             errors["documents"] = "Choose at least one document, or ask about all of them."
+        if scope == "collection":
+            picked = request.form.get("collection", "")
+            collection_id = int(picked) if picked.isdigit() and int(picked) in shelf_ids else None
+            if collection_id is None:
+                errors["collection"] = "Choose a collection, or ask about all your documents."
         allowed = DEMO_MAX_CHATS if g.user.is_demo else MAX_CHATS
         if s.scalar(select(func.count(Chat.id)).where(Chat.user_id == g.user.id)) >= allowed:
             errors["question"] = f"You have {allowed} chats, the most there can be. Delete some old ones first."
         errors = {key: value for key, value in errors.items() if value}
         if not errors and docs:
-            chat = Chat(user_id=g.user.id, title=answers.title_from(question), scope=scope, created_at=utcnow(),
-                        updated_at=utcnow())
+            chat = Chat(user_id=g.user.id, title=answers.title_from(question), scope=scope,
+                        collection_id=collection_id, created_at=utcnow(), updated_at=utcnow())
             s.add(chat)
             s.flush()
             for document_id in sorted(chosen) if scope == "chosen" else []:
@@ -143,7 +156,7 @@ def new():
             if request.form.get("js") != "1":
                 answer_now(s, chat, answer)
             return redirect(url_for("chats.show", chat_id=chat.id))
-    return render_template("chat_new.html", docs=docs, errors=errors, form=form, picked=chosen,
+    return render_template("chat_new.html", docs=docs, errors=errors, form=form, picked=chosen, shelf=shelf,
                            defaults=("hybrid", retrieval.DEFAULT_K, False), **page_values(s)), 400 if errors else 200
 
 
@@ -164,9 +177,66 @@ def show(chat_id):
 
 
 def card_helpers():
-    return {"render_answer": answers.render, "sources_of": answers.sources, "cost_of": answers.cost_words,
+    def render_answer(answer):
+        # Each tag opens the source viewer at the cited words.
+        return answers.render(answer, link=lambda n: url_for("chats.source", chat_id=answer.chat_id,
+                                                              answer_id=answer.id, n=n, _anchor="cited"))
+    return {"render_answer": render_answer, "sources_of": answers.sources, "cost_of": answers.cost_words,
             "question_of": answers.question_of,
             "model_name": lambda model: pricing.MODELS[model].label if model in pricing.MODELS else model}
+
+
+# ---------- The source viewer ----------
+
+def hit_for(answer, citation):
+    """The passage the search found that holds a citation (its scores), if any."""
+    for hit in answer.hits:
+        if citation.chunk_id is not None and hit.chunk_id == citation.chunk_id:
+            return hit
+    return next((hit for hit in answer.hits if hit.document_id == citation.document_id
+                 and hit.start_char <= citation.start_char < hit.end_char), None)
+
+
+def show_source(chat, answer, document, ranges, hit, **values):
+    s = db.session()
+    pages = sources.pages_with(document, ranges)
+    first_page = pages[0][0].n if pages else 1
+    return render_template("source.html", chat=chat, answer=answer, question=answers.question_of(answer),
+                           document=document, pages=pages, hit=hit, first_page=first_page,
+                           has_file=documents.original(s, document) is not None, **values)
+
+
+@bp.get("/chats/<int:chat_id>/answers/<int:answer_id>/sources/<int:n>")
+@login_required
+def source(chat_id, answer_id, n):
+    """Source [n] of an answer: its document, open at the cited words, and why it was found."""
+    s = db.session()
+    chat = load(s, chat_id)
+    answer = load_answer(s, chat, answer_id)
+    cited = [citation for citation in answer.citations if citation.n == n]
+    if not cited:
+        abort(404)
+    quotes = []
+    for citation in cited:
+        quote = " ".join(citation.cited_text.split())
+        if quote and quote not in quotes:
+            quotes.append(quote)
+    return show_source(chat, answer, cited[0].document, [(c.start_char, c.end_char) for c in cited],
+                       hit_for(answer, cited[0]), n=n, quotes=quotes, rank=None)
+
+
+@bp.get("/chats/<int:chat_id>/answers/<int:answer_id>/passages/<int:rank>")
+@login_required
+def passage(chat_id, answer_id, rank):
+    """A passage the search found for an answer (cited or not), marked in its document."""
+    s = db.session()
+    chat = load(s, chat_id)
+    answer = load_answer(s, chat, answer_id)
+    hit = next((hit for hit in answer.hits if hit.rank == rank), None)
+    if hit is None:
+        abort(404)
+    return show_source(chat, answer, hit.document, [(hit.start_char, hit.end_char)], hit, n=None, quotes=[],
+                       rank=rank)
 
 
 @bp.post("/chats/<int:chat_id>/ask")

@@ -22,7 +22,7 @@ from pathlib import Path
 from flask import current_app
 
 from . import answers, documents, indexing, llm, parsing
-from .models import Chat, ChatDocument, Document, Message
+from .models import Chat, ChatDocument, Collection, CollectionDocument, Document, Message
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
 
@@ -63,7 +63,26 @@ def fill(s, me, moment):
     s.flush()
 
 
-# The sample chats: (days ago, documents searched (None: all), [(question, answer, feedback)]).
+# The sample collections: (name, note, documents in it, made this many days ago).
+COLLECTIONS = [
+    ("HR and Policies", "For new staff: leave, pay and the rules", ["Sinag Solar Staff Handbook"], 6),
+    ("Customer Support", "What customers ask, and how the battery works",
+     ["SB-5 Home Battery User Manual", "Sinag Solar Customer FAQ"], 3),
+]
+
+
+def fill_collections(s, me, moment):
+    titles = {document.title: document.id for document in s.query(Document).filter_by(user_id=me.id)}
+    for name, note, members, days in COLLECTIONS:
+        found = Collection(user_id=me.id, name=name, note=note, sample=True, created_at=moment - timedelta(days=days))
+        s.add(found)
+        s.flush()
+        s.add_all(CollectionDocument(collection_id=found.id, document_id=titles[title]) for title in members)
+    s.flush()
+
+
+# The sample chats: (days ago, documents searched, [(question, answer, feedback)]). What is searched
+# is None (all documents), a list of document titles (chosen), or a collection's name.
 # An answer is a list of (sentence, the words it cites): the words must be in a passage the
 # search finds, or the sentence stays uncited (tests/test_demo.py checks they are all found).
 CHATS = [
@@ -80,7 +99,7 @@ CHATS = [
             (". Days beyond those 5 are not paid out as cash, except when you leave the company", "not converted to cash"),
             (".", None)], None),
     ]),
-    (3, ["SB-5 Home Battery User Manual"], [
+    (3, "Customer Support", [
         ("What does a red light on the battery mean?", [
             ("A red light means a fault: the battery has stopped working", "Red | A fault"),
             (". The manual's Error Codes table says what each code means and what to do", "See Error Codes"),
@@ -100,16 +119,19 @@ CHATS = [
 def fill_chats(s, me, moment):
     app = current_app._get_current_object()
     titles = {document.title: document.id for document in s.query(Document).filter_by(user_id=me.id)}
-    for days, chosen, turns in CHATS:
+    shelf = {collection.name: collection.id for collection in s.query(Collection).filter_by(user_id=me.id)}
+    for days, searched, turns in CHATS:
         when = moment - timedelta(days=days)
-        chat = Chat(user_id=me.id, title=answers.title_from(turns[0][0]), scope="chosen" if chosen else "all",
+        scope = "collection" if isinstance(searched, str) else "chosen" if searched else "all"
+        chat = Chat(user_id=me.id, title=answers.title_from(turns[0][0]), scope=scope,
+                    collection_id=shelf[searched] if scope == "collection" else None,
                     sample=True, created_at=when, updated_at=when)
         s.add(chat)
         s.flush()
-        for title in chosen or []:
+        for title in searched if scope == "chosen" else []:
             s.add(ChatDocument(chat_id=chat.id, document_id=titles[title]))
         s.flush()
-        s.expire(chat, ["documents"])
+        s.expire(chat, ["documents", "collection"])
         writer = llm.FakeClaude(answers=[[(sentence, words) for sentence, words in plan] for _, plan, _ in turns])
         for n, (question, _, feedback) in enumerate(turns):
             at = when + timedelta(minutes=2 * n)

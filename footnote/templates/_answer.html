@@ -46,7 +46,7 @@
           <li class="source" id="source-{{ answer.id }}-{{ source.n }}">
             <p class="source-head">
               <span class="cite">[{{ source.n }}]</span>
-              <a href="{{ url_for('documents.show', document_id=source.document.id, _anchor=('page-' ~ source.page) if source.document.has_pages else None) }}">{{ source.document.title }}</a>
+              <a href="{{ url_for('chats.source', chat_id=chat.id, answer_id=answer.id, n=source.n, _anchor='cited') }}">{{ source.document.title }}</a>
               {% if source.document.has_pages %}<span class="muted">p. {{ source.page }}</span>{% endif %}
               {% if source.heading %}<span class="passage-path">{{ source.heading|replace(' > ', ' › ') }}</span>{% endif %}
             </p>
@@ -64,7 +64,7 @@
             <li>
               <span class="result-rank" aria-label="Rank {{ hit.rank }}">{{ hit.rank }}</span>
               <span class="searched-where">
-                <a href="{{ url_for('documents.show', document_id=hit.document_id, _anchor=('page-' ~ hit.page) if hit.document.has_pages else None) }}">{{ hit.document.title }}</a>
+                <a href="{{ url_for('chats.passage', chat_id=chat.id, answer_id=answer.id, rank=hit.rank, _anchor='cited') }}">{{ hit.document.title }}</a>
                 {% if hit.document.has_pages %}<span class="muted">p. {{ hit.page }}</span>{% endif %}
                 {% if hit.heading %}<span class="passage-path">{{ hit.heading|replace(' > ', ' › ') }}</span>{% endif %}
                 {% if hit.chunk_id and hit.chunk_id in cited %}<span class="pill pill-accent">Cited</span>{% endif %}
