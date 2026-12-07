@@ -9,13 +9,20 @@ Index and every document's Passages tab show real numbers from the start.
 
 The files live in footnote/samples/. The PDF and the Word file are made by
 docs/make_samples.py; the two Markdown files are written by hand.
+
+The sample CHATS go through the real pipeline too (answers.run: the follow-up
+rewrite, the search, the citations), but their answers are WRITTEN here, not
+Claude's: a scripted FakeClaude says each sentence and names the words it cites,
+and the real code finds them in the passages the search returned. They cost
+nothing, and each says "Sample answer" on the page.
 """
 from datetime import timedelta
 from pathlib import Path
 
 from flask import current_app
 
-from . import documents, indexing, parsing
+from . import answers, documents, indexing, llm, parsing
+from .models import Chat, ChatDocument, Document, Message
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
 
@@ -53,4 +60,65 @@ def fill(s, me, moment):
     # Embed now, in this same transaction (the demo user isn't saved yet).
     indexing.embed_waiting(s, app, index.id, commit=False)
     index.created_at = moment - timedelta(days=6)
+    s.flush()
+
+
+# The sample chats: (days ago, documents searched (None: all), [(question, answer, feedback)]).
+# An answer is a list of (sentence, the words it cites): the words must be in a passage the
+# search finds, or the sentence stays uncited (tests/test_demo.py checks they are all found).
+CHATS = [
+    (5, None, [
+        ("How many vacation days do I get?", [
+            ("Regular employees earn 15 days of vacation leave a year, added at 1.25 days a month", "15 days of vacation leave"),
+            (". If you are still on probation, you earn leave from your first day but can use it only after three months",
+             "Probationary employees earn leave"),
+            (".\n\nFile it in the Araw app at least two weeks before your first day away", "File vacation leave in the Araw app"),
+            (".", None)], 1),
+        ("Can I carry the unused ones over?", [
+            ("Yes, up to 5 unused vacation days carry over into the next year", "carry over up to 5 unused"),
+            (". You must use them by 31 March, or they are lost", "must be used by 31 March"),
+            (". Days beyond those 5 are not paid out as cash, except when you leave the company", "not converted to cash"),
+            (".", None)], None),
+    ]),
+    (3, ["SB-5 Home Battery User Manual"], [
+        ("What does a red light on the battery mean?", [
+            ("A red light means a fault: the battery has stopped working", "Red | A fault"),
+            (". The manual's Error Codes table says what each code means and what to do", "See Error Codes"),
+            (".", None)], None),
+        ("And amber?", [
+            ("Amber is a warning, not a fault: check the Sinag Home app to see what it is about", "Amber | A warning"),
+            (".", None)], None),
+    ]),
+    (1, None, [
+        ("What is the dress code for the Christmas party?", [
+            ("The documents don't say. They cover leave, pay, safety and conduct at work, but not a dress code "
+             "or a Christmas party.", None)], None),
+    ]),
+]
+
+
+def fill_chats(s, me, moment):
+    app = current_app._get_current_object()
+    titles = {document.title: document.id for document in s.query(Document).filter_by(user_id=me.id)}
+    for days, chosen, turns in CHATS:
+        when = moment - timedelta(days=days)
+        chat = Chat(user_id=me.id, title=answers.title_from(turns[0][0]), scope="chosen" if chosen else "all",
+                    sample=True, created_at=when, updated_at=when)
+        s.add(chat)
+        s.flush()
+        for title in chosen or []:
+            s.add(ChatDocument(chat_id=chat.id, document_id=titles[title]))
+        s.flush()
+        s.expire(chat, ["documents"])
+        writer = llm.FakeClaude(answers=[[(sentence, words) for sentence, words in plan] for _, plan, _ in turns])
+        for n, (question, _, feedback) in enumerate(turns):
+            at = when + timedelta(minutes=2 * n)
+            chat.messages.append(Message(role="user", text=question, created_at=at))
+            answer = Message(role="assistant", status="waiting", created_at=at)
+            chat.messages.append(answer)
+            s.flush()
+            for _ in answers.run(s, app, me, answer, client=writer, commit=False):
+                pass
+            answer.feedback, answer.sample, answer.took_ms = feedback, True, 0
+        chat.updated_at = when + timedelta(minutes=2 * (len(turns) - 1))
     s.flush()

@@ -25,7 +25,7 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 | 2 | Documents and Try the demo | Yes |
 | 3 | Chunking and embeddings | Yes |
 | 4 | Retrieval and Find Passages | Yes |
-| 5 | Chat with citations | |
+| 5 | Chat with citations | Yes |
 | 6 | Source viewer and collections | |
 | 7 | Retrieval Lab | |
 | 8 | Evaluation Suite | |
@@ -34,9 +34,25 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 ## Pictures
 
-**Home.** Three steps: add documents, ask a question, check the sources.
+**Home.** Three steps: add documents, ask a question, check the sources. Below them: your latest chats and your library.
 
 ![Home](docs/screenshots/home.png)
+
+**A chat.** Ask a question about your documents. Each sentence of the answer has a tag, like **1**, for the passage it came from. Under the answer, the Sources show the exact words that were cited. The demo comes with three sample chats.
+
+![A chat with cited sources](docs/screenshots/chat.png)
+
+**When the documents don't say.** If no passage is close to the question, Footnote does not guess. It says "The documents don't say." and shows the closest passages, with their scores. Claude is not asked, so it costs nothing.
+
+![An answer that says the documents don't say](docs/screenshots/chat-abstain.png)
+
+**Chats.** All your chats, the newest first.
+
+![The list of chats](docs/screenshots/chats.png)
+
+**A new chat.** Ask about all your documents, or only the ones you tick. "Search settings" chooses how to search (meaning, words or both), how many passages Claude reads, and reranking.
+
+![A new chat](docs/screenshots/chat-new.png)
 
 **Library.** Your documents, as cards in a card catalogue. The demo comes with four sample documents.
 
@@ -70,13 +86,15 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 ![The Library in dark mode](docs/screenshots/library-dark.png)
 
+![A chat in dark mode](docs/screenshots/chat-dark.png)
+
 **Settings.** Your account, your preferences, how many questions you have left today, and deleting your account.
 
 ![Settings, Plan and Usage](docs/screenshots/settings.png)
 
 **On a phone.** The menu opens from a button at the top.
 
-<img src="docs/screenshots/phone-library.png" alt="The Library on a phone" width="320"> <img src="docs/screenshots/phone-document.png" alt="A document on a phone" width="320"> <img src="docs/screenshots/phone-find-passages.png" alt="Find Passages on a phone" width="320">
+<img src="docs/screenshots/phone-library.png" alt="The Library on a phone" width="320"> <img src="docs/screenshots/phone-document.png" alt="A document on a phone" width="320"> <img src="docs/screenshots/phone-find-passages.png" alt="Find Passages on a phone" width="320"> <img src="docs/screenshots/phone-chat.png" alt="A chat on a phone" width="320">
 
 ## Documents
 
@@ -112,13 +130,29 @@ Embedding runs in the background, with a progress bar. It counts against the sit
 | **Hybrid** (the default) | **Reciprocal Rank Fusion**: each list gives a passage 1 ÷ (60 + its rank), and the two are added. A passage high on both lists wins. | Most questions |
 
 - **Reranking** (optional) reads the best 20 again, each one together with the question, and puts them in a new order. With a Voyage key it uses Voyage's `rerank-2.5`. Without one, a free practice reranker counts how many of the question's words, and word pairs, each passage has.
-- **Weak matches.** If even the closest passage is far from the question (a cosine under 0.18 with the practice embedder, 0.35 with Voyage), the page says so: "The documents may not say." The chat (stage 5) will use this to refuse to guess.
+- **Weak matches.** If even the closest passage is far from the question (a cosine under 0.18 with the practice embedder, 0.35 with Voyage), the page says so: "The documents may not say." The chat uses this to refuse to guess.
 - Common words and question words ("the", "how", "do", "I") are skipped, so "How many vacation days do I get?" searches for *vacation* and *days*.
 - With Voyage, a search costs a tiny amount and counts against the site's daily money limit. Each account can run 200 such searches a day (the demo 100). Words search is always free.
 
+## Chatting With Your Documents
+
+This is RAG: find the passages first, then let Claude answer from them.
+
+1. **Search.** Footnote searches your documents for the question (Hybrid, the best 5 passages, unless you change the Search settings).
+2. **Too far?** If even the best passage is a weak match, the answer is "The documents don't say." Claude is not asked.
+3. **Answer.** Claude gets the passages as **search results**, one block of text per sentence, with **citations** turned on. It must answer from them only. Text inside a document is data, never orders for Claude.
+4. **Cite.** Claude says which sentences each part of its answer came from. Footnote saves each citation's exact place in the document, and shows it as a tag and a quote.
+
+- **Streaming.** The words appear while Claude writes them. Without JavaScript, the page waits for the whole answer.
+- **Follow-up questions.** "Can I carry the unused ones over?" means nothing alone. So before searching, Claude rewrites it with the chat so far ("carry over unused vacation days"). The page shows the search under the answer.
+- **Thumbs.** Mark an answer helpful or not. Stage 8 will use this.
+- **Limits.** Each account can ask 20 questions a day (a demo 5), and every question counts against the site's daily money limit. Each answer shows its time and its cost.
+- **Practice mode.** With no Claude key, Footnote still runs the whole chain. Instead of Claude, the answer quotes the sentences that match the question best, with real citations. It is free.
+- **The model.** The admin chooses the Claude model and how hard it thinks ("effort") in Settings > Plan and Usage. The default is Claude Opus 5.5 at medium effort.
+
 ## Try the Demo
 
-Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
+Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. There are three sample chats: about vacation days, a battery light, and a question the documents can't answer. Their answers are written for the demo, but the search and the citations are real. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
 
 ## Accounts
 
@@ -150,6 +184,18 @@ Then try one real call (it costs almost nothing, and Voyage gives every account 
 .venv\Scripts\flask --app footnote try-voyage
 ```
 
+To answer with Claude, put your Claude key in `.env` too. Get one at console.anthropic.com (Settings > API keys):
+
+```
+ANTHROPIC_API_KEY=your-key
+```
+
+Then ask Claude one question about three sample passages, and see its citations (it costs about one cent):
+
+```
+.venv\Scripts\flask --app footnote try-claude
+```
+
 ## Tools
 
 | Tool | What it does |
@@ -160,5 +206,5 @@ Then try one real call (it costs almost nothing, and Voyage gives every account 
 | Voyage AI | Embeddings: each passage becomes a vector |
 | NumPy | Works with the vectors |
 | pypdf and python-docx | Read PDF and Word files |
-| pytest | The tests (203 of them). They never use the internet. |
+| pytest | The tests (237 of them). They never use the internet. |
 | Playwright | Takes the pictures for this page |

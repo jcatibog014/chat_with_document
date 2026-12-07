@@ -26,6 +26,10 @@ OUT = Path(__file__).parent / "screenshots"
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 HANDBOOK = "Sinag Solar Staff Handbook"
+# The sample chats (footnote/demo_samples.py CHATS), by their first question.
+VACATION = "How many vacation days do I get?"
+RED_LIGHT = "What does a red light on the battery mean?"
+DRESS_CODE = "What is the dress code for the Christmas party?"
 
 
 def shot(page, name, full=False):
@@ -59,6 +63,12 @@ def open_handbook(page):
     page.wait_for_load_state("networkidle")
 
 
+def open_chat(page, title):
+    go(page, "/chats")
+    page.click(f".chat-row a:has-text('{title}')")
+    page.wait_for_load_state("networkidle")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
@@ -88,6 +98,15 @@ def main():
         page.locator(".result").first.scroll_into_view_if_needed()
         page.evaluate("window.scrollBy(0, -120)")
         shot(page, "find-passages-reranked")
+        # Chats: the list, a sample chat with its cited answer, one that abstains, and a new chat.
+        go(page, "/chats")
+        shot(page, "chats")
+        open_chat(page, VACATION)
+        shot(page, "chat")
+        open_chat(page, DRESS_CODE)
+        shot(page, "chat-abstain")
+        go(page, "/chats/new")
+        shot(page, "chat-new")
         go(page, "/documents/new")
         shot(page, "document-new")
         go(page, "/settings/usage")
@@ -98,6 +117,8 @@ def main():
         try_demo(dark)
         go(dark, "/library")
         shot(dark, "library-dark")
+        open_chat(dark, RED_LIGHT)
+        shot(dark, "chat-dark")
         dark.close()
 
         phone = browser.new_page(viewport=PHONE, color_scheme="light", has_touch=True, is_mobile=True, device_scale_factor=2)
@@ -108,6 +129,8 @@ def main():
         shot(phone, "phone-document")
         go(phone, "/search")
         shot(phone, "phone-find-passages")
+        open_chat(phone, VACATION)
+        shot(phone, "phone-chat")
         phone.close()
         browser.close()
 

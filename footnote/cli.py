@@ -1,6 +1,12 @@
 """Commands for the owner's computer.
 
     flask --app footnote try-voyage      one real Voyage call, to see embeddings work
+    flask --app footnote try-claude      one real Claude answer with citations
+
+`try-claude` asks Claude one question about three short sample passages, sent the
+way a chat sends them (search results, one block per sentence), streams the answer,
+then prints each citation: which passage and which sentence backs which words.
+About a cent with Opus; the cost is written to the ledger.
 
 `try-voyage` embeds three sample passages and one question with the real Voyage
 model, then prints how close the question is to each passage (the cosine). The
@@ -12,7 +18,7 @@ import click
 from flask import current_app
 from flask.cli import with_appcontext
 
-from . import budget, db, embeddings, pricing
+from . import answers, budget, db, embeddings, llm, pricing
 from .dates import utcnow
 
 PASSAGES = [
@@ -59,5 +65,64 @@ def try_voyage_command(model):
     click.echo(f"Tokens: {tokens}. Cost: {pricing.dollars(cost)} (written to the spending ledger).")
 
 
+SOURCES = [
+    ("Sinag Solar Staff Handbook, p. 1", "Vacation Leave",
+     ["Regular employees earn 15 days of vacation leave a year, added at 1.25 days per month.",
+      "You may carry over up to 5 unused vacation days into the next year.",
+      "Carried-over days must be used by 31 March or they are lost."]),
+    ("SB-5 Home Battery User Manual, p. 2", "Charging and Backup",
+     ["During a brownout, the battery switches the backup circuits to battery power in less than 20 milliseconds."]),
+    ("Sinag Solar Staff Handbook, p. 3", "Expenses",
+     ["Claim expenses in the Araw app within 30 days of spending.", "Claims after 30 days are not paid."]),
+]
+CLAUDE_QUESTION = "Can I keep unused vacation days for next year? Until when?"
+
+
+@click.command("try-claude")
+@click.option("--model", default=None, help="claude-opus-5-5 (default), claude-sonnet-5-5 or claude-haiku-5-5")
+@with_appcontext
+def try_claude_command(model):
+    """Ask Claude one question about sample passages, and show its citations."""
+    app = current_app._get_current_object()
+    if not app.config.get("ANTHROPIC_API_KEY"):
+        raise click.ClickException("There is no ANTHROPIC_API_KEY. Put ANTHROPIC_API_KEY=... in the .env file, "
+                                   "then try again.")
+    s = db.session()
+    model = model or llm.current_model(s)
+    if model not in pricing.MODELS:
+        raise click.ClickException(f"Choose one of: {', '.join(pricing.MODELS)}.")
+    moment = utcnow()
+    results = [{"type": "search_result", "source": source, "title": title,
+                "content": [{"type": "text", "text": sentence} for sentence in sentences],
+                "citations": {"enabled": True}} for source, title, sentences in SOURCES]
+    messages = [{"role": "user", "content": results + [{"type": "text", "text": CLAUDE_QUESTION}]}]
+    click.echo(f'Question: "{CLAUDE_QUESTION}" ({pricing.MODELS[model].label})\n')
+    try:
+        budget.check_cap(s, app, moment)
+        written = None
+        for kind, value in llm.Claude(app.config["ANTHROPIC_API_KEY"]).stream_answer(
+                model, answers.prompt("answer"), messages, effort=answers.chat_effort(s)):
+            if kind == "text":
+                click.echo(value, nl=False)
+            else:
+                written = value
+    except budget.OverBudget as stop:
+        raise click.ClickException(str(stop))
+    except llm.LLMError as problem:
+        raise click.ClickException(problem.message)
+    click.echo("\n\nCitations:")
+    for block in written.blocks:
+        for found in block["citations"]:
+            source = SOURCES[found["search_result_index"]]
+            click.echo(f'  "{block["text"].strip()}"  <-  {source[0]}, sentence(s) '
+                       f'{found["start_block_index"] + 1}-{found["end_block_index"]}: "{found["cited_text"].strip()}"')
+    cost = written.cost_micros()
+    budget.record(s, None, "claude", "try", cost, moment)
+    s.commit()
+    click.echo(f"\nTokens: {written.input_tokens} in, {written.output_tokens} out "
+               f"({written.cache_read} read from the cache). Cost: {pricing.dollars(cost)} (written to the ledger).")
+
+
 def init_app(app):
     app.cli.add_command(try_voyage_command)
+    app.cli.add_command(try_claude_command)

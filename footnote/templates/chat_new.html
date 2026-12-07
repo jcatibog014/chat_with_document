@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, textarea, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}New Chat - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('New Chat', back=url_for('chats.index'), back_label='Chats') }}
+  {% if not docs %}
+    {% call empty('Nothing to Ask About Yet', 'Add documents to your library first. Then you can ask questions about them.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% else %}
+    <form method="post" class="card catalog-card stack new-chat" data-js-flag>
+      {{ csrf() }}
+      {{ textarea('question', 'Your question', form.get('question'), errors.question, attrs='required maxlength="1000" rows="3" autofocus data-submit-keys') }}
+      <fieldset class="choice-list">
+        <legend class="field-label">Which documents</legend>
+        <label class="choice">
+          <input type="radio" name="scope" value="all"{% if form.get('scope') != 'chosen' %} checked{% endif %}>
+          <span><strong>All documents</strong> <span class="muted">Every document in your library, and ones you add later.</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="scope" value="chosen"{% if form.get('scope') == 'chosen' %} checked{% endif %}>
+          <span><strong>Only the ones I choose</strong> <span class="muted">Tick them below.</span></span>
+        </label>
+      </fieldset>
+      <fieldset class="doc-picks{% if errors.documents %} has-error{% endif %}">
+        <legend class="field-label">Documents <span class="hint">For “Only the ones I choose”</span></legend>
+        <div class="doc-pick-list">
+          {% for document in docs %}
+            <label class="check-line"><input type="checkbox" name="documents" value="{{ document.id }}"{% if document.id in picked %} checked{% endif %}> <span>{{ document.title }}</span></label>
+          {% endfor %}
+        </div>
+        {% if errors.documents %}<p class="field-error">{{ errors.documents }}</p>{% endif %}
+      </fieldset>
+      {% include "_search_settings.html" %}
+      <p class="muted small">{% if practice %}Practice mode: there is no Claude key, so an answer quotes the sentences that match best.{% elif left is not none %}{{ left }} of {{ per_day }} questions left today. Answers come from {{ model_label }}.{% else %}Answers come from {{ model_label }}.{% endif %}</p>
+      <div class="form-actions"><button class="button" type="submit">{{ icon('chat') }} Ask</button></div>
+    </form>
+  {% endif %}
+{% endblock %}

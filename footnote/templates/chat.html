@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ chat.title }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head(chat.title, back=url_for('chats.index'), back_label='Chats') %}
+    <form method="post" action="{{ url_for('chats.delete', chat_id=chat.id) }}" data-confirm="Delete this chat and its answers?">
+      {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
+    </form>
+  {% endcall %}
+  <p class="chat-scope">
+    {{ icon('library', 16) }}
+    <span>{% if chat.scope == 'all' %}Searches all your documents{% else %}Searches {{ chat.documents|map(attribute='title')|join(', ') or 'no documents (they were deleted)' }}{% endif %}</span>
+    {% if chat.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+  </p>
+  <ol class="chat-turns" data-turns>
+    {% for question, answer in turns %}{% include "_turn.html" %}{% endfor %}
+  </ol>
+  <form method="post" action="{{ url_for('chats.ask_more', chat_id=chat.id) }}" class="card ask-card" data-ask-form>
+    {{ csrf() }}
+    <label class="field-label" for="ask-question">Ask a follow-up question</label>
+    <textarea id="ask-question" name="question" rows="2" maxlength="1000" required data-submit-keys
+              placeholder="For example: What about sick leave?"></textarea>
+    <p class="field-error" data-ask-problem hidden></p>
+    {% include "_search_settings.html" %}
+    <div class="ask-foot">
+      <p class="muted small">{% if practice %}Practice mode: there is no Claude key, so an answer quotes the sentences that match best.{% elif left is not none %}{{ left }} of {{ per_day }} questions left today.{% else %}Answers come from {{ model_label }}.{% endif %}</p>
+      <button class="button" type="submit" data-ask-button{% if busy %} disabled{% endif %}>{{ icon('chat') }} Ask</button>
+    </div>
+  </form>
+{% endblock %}
