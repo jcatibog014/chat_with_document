@@ -1,0 +1,43 @@
+# Render "Blueprint": tells Render how to build and run Footnote.
+# Render reads this file when you choose New -> Blueprint and pick this repo.
+# The steps are in docs/DEPLOY.md.
+services:
+  - type: web
+    name: footnote
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # upgrade-db makes or updates the tables first (it changes nothing when they're up to date).
+    # One worker with threads: answers stream to the page (server-sent events) while other pages
+    # keep working, and indexing and test runs go in background threads of the same process.
+    # Their state is in the database, so any thread can answer the page's questions about them.
+    startCommand: >-
+      flask --app footnote upgrade-db &&
+      gunicorn --worker-class gthread --workers 1 --threads 8 --timeout 120
+      --bind 0.0.0.0:$PORT "footnote:create_app()"
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: SECRET_KEY
+        generateValue: true   # signs logins and share links: never change it once live
+      - key: DATABASE_URL
+        sync: false           # Neon's connection string: you paste it in Render (docs/DEPLOY.md)
+      - key: BASE_URL
+        sync: false           # the site's address, like https://footnote-xxxx.onrender.com (share links use it)
+      - key: ANTHROPIC_API_KEY
+        sync: false           # your Claude API key; without it answers are free practice ones
+      - key: VOYAGE_API_KEY
+        sync: false           # your Voyage AI key; without it the free practice embedder is used
+      - key: VOYAGE_MODEL
+        value: "voyage-4"     # the Voyage model for new indexes
+      - key: VOYAGE_RERANK_MODEL
+        value: "rerank-2.5"   # the Voyage reranker for "Rerank the top 20"
+      - key: DAILY_CAP_CENTS
+        value: "100"          # the most the whole site may spend on Claude and Voyage in a day: $1
+      - key: USER_QUESTIONS_PER_DAY
+        value: "20"           # real questions each account may ask in a day
+      - key: DEMO_QUESTIONS_PER_DAY
+        value: "5"            # real questions each demo visitor may ask in a day

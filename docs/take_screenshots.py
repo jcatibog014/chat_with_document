@@ -111,6 +111,40 @@ def main():
         shot(page, "document-new")
         go(page, "/settings/usage")
         shot(page, "settings")
+        # Collections, and a citation opened in the source viewer at its words.
+        go(page, "/library/collections")
+        shot(page, "collections")
+        open_chat(page, VACATION)
+        page.locator(".cite-n").first.click()
+        page.wait_for_load_state("networkidle")
+        shot(page, "source")
+        # The Retrieval Lab: the example comparison and the indexes.
+        go(page, "/lab/compare")
+        shot(page, "lab-compare")
+        go(page, "/lab/indexes")
+        shot(page, "lab-indexes")
+        # The Evaluation Suite: the sample test set, a run, one question of it, and two runs compared.
+        go(page, "/lab/sets")
+        page.click(".eval-set-card a")
+        page.wait_for_load_state("networkidle")
+        shot(page, "test-set")
+        go(page, "/lab/runs")
+        shot(page, "eval-runs")
+        page.click(".eval-runs tbody tr:has-text('Search and answer') td a")
+        page.wait_for_load_state("networkidle")
+        shot(page, "eval-run")
+        page.click(".eval-results a >> nth=1")
+        page.wait_for_load_state("networkidle")
+        shot(page, "eval-case")
+        go(page, "/lab/runs/compare")
+        shot(page, "eval-compare")
+        # Sharing: the chat's Share and Export card, and the read-only page its link opens.
+        open_chat(page, VACATION)
+        page.locator("#share").scroll_into_view_if_needed()
+        page.evaluate("window.scrollBy(0, 200)")
+        shot(page, "share")
+        go(page, page.locator("[data-share-open]").get_attribute("href").replace(BASE, ""))
+        shot(page, "shared")
         page.close()
 
         dark = browser.new_page(viewport=DESKTOP, color_scheme="dark")
@@ -119,6 +153,8 @@ def main():
         shot(dark, "library-dark")
         open_chat(dark, RED_LIGHT)
         shot(dark, "chat-dark")
+        go(dark, "/lab/runs/compare")
+        shot(dark, "eval-compare-dark")
         dark.close()
 
         phone = browser.new_page(viewport=PHONE, color_scheme="light", has_touch=True, is_mobile=True, device_scale_factor=2)
@@ -131,6 +167,10 @@ def main():
         shot(phone, "phone-find-passages")
         open_chat(phone, VACATION)
         shot(phone, "phone-chat")
+        go(phone, "/lab/runs/compare")
+        page_y = phone.locator(".run-chart").bounding_box()["y"]
+        phone.evaluate(f"window.scrollTo(0, {page_y - 84})")  # below the phone's top bar
+        shot(phone, "phone-eval-compare")
         phone.close()
         browser.close()
 
