@@ -1,0 +1,22 @@
+{# Settings > Plan and Usage, for the admin only: which Claude answers, and how hard it thinks. #}
+{% from "_macros.html" import csrf, select %}
+{% if g.user.is_admin and claude_models %}
+  <section class="card" id="claude">
+    <h3>Claude</h3>
+    <form method="post" class="stack">
+      {{ csrf() }}<input type="hidden" name="action" value="claude">
+      <fieldset class="choice-list">
+        <legend class="field-label">Model for answers</legend>
+        {% for model, name, note in claude_models %}
+          <label class="choice">
+            <input type="radio" name="model" value="{{ model }}"{% if model == claude_model %} checked{% endif %}>
+            <span><strong>{{ name }}</strong> <span class="muted">{{ note }}</span></span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      {{ select('chat_effort', 'Effort', [('low', 'Low: quicker and cheaper'), ('medium', 'Medium (the default)'), ('high', 'High: more careful, costs more')], chat_effort, hint='How much Claude thinks before it answers') }}
+      <p class="muted small">Rewriting a follow-up question into a search always uses low effort.</p>
+      <div class="form-actions"><button class="button" type="submit" data-watch-changes>Save changes</button></div>
+    </form>
+  </section>
+{% endif %}

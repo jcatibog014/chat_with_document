@@ -1,0 +1,21 @@
+{# How the next question is searched. `defaults` is (mode, k, rerank). #}
+{% set d_mode, d_k, d_rerank = defaults %}
+<details class="search-settings">
+  <summary>Search settings</summary>
+  <div class="search-options">
+    <fieldset class="segmented">
+      <legend class="field-label">Search by</legend>
+      {% for key, name in modes.items() %}
+        <label><input type="radio" name="mode" value="{{ key }}"{% if key == d_mode %} checked{% endif %}> <span>{{ name }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label class="field">
+      <span class="field-label">Passages for Claude</span>
+      <select name="k">
+        {% for n in top_ks %}<option value="{{ n }}"{% if n == d_k %} selected{% endif %}>Top {{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check-line"><input type="checkbox" name="rerank" value="1"{% if d_rerank %} checked{% endif %}> <span>Rerank the top {{ candidates }}</span></label>
+  </div>
+  <p class="muted small">Hybrid finds passages by meaning and by words together. Claude reads only the passages found, so more passages can help a broad question, and cost a little more.</p>
+</details>

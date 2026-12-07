@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty %}
+{% from "_icons.html" import icon %}
+{% from "_chat_row.html" import chat_row %}
+{% block title %}Chats - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head('Chats') %}
+    {% if has_docs %}<a class="button" href="{{ url_for('chats.new') }}">{{ icon('plus') }} New chat</a>{% endif %}
+  {% endcall %}
+  {% if chats %}
+    <ul class="chat-list">
+      {% for chat, questions in chats %}{{ chat_row(chat, questions) }}{% endfor %}
+    </ul>
+  {% elif has_docs %}
+    {% call empty('No Chats Yet', 'Ask a question about your documents. Every answer shows where it came from.') %}
+      <a class="button" href="{{ url_for('chats.new') }}">{{ icon('chat') }} Start a chat</a>
+    {% endcall %}
+  {% else %}
+    {% call empty('No Chats Yet', 'Add documents to your library first. Then you can ask questions about them.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% endif %}
+{% endblock %}

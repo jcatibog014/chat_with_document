@@ -1,8 +1,8 @@
 """Try Demo: every page a demo visitor can open shows example content, all labelled Sample."""
 import pytest
 
-from footnote import db
-from footnote.models import Document
+from footnote import answers, db, demo_samples
+from footnote.models import Chat, Document
 
 from .conftest import text, words
 
@@ -32,8 +32,8 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/search",
-                                 "/settings/account", "/settings/usage"])
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/search", "/chats",
+                                 "/chats/new", "/settings/account", "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -42,6 +42,8 @@ def test_every_demo_page_shows_an_example(demo, url):
     assert "No Documents Yet" not in page
     if url in ("/home", "/library"):
         assert "Sinag Solar Staff Handbook" in page and "Sample" in page
+    if url in ("/home", "/chats"):
+        assert "How many vacation days do I get?" in page and "No Chats Yet" not in page
 
 
 def test_each_sample_document_opens_with_its_original(app, demo):
@@ -101,3 +103,25 @@ def test_every_example_search_finds_its_answer_first(app, demo, question, headin
     first = page.index('class="result-rank"')
     assert heading in page[first:first + 1500] and "Example" not in page
     assert "No passage is a close match" not in page
+
+
+def test_the_demo_has_sample_chats_with_every_sentence_cited(app, demo):
+    """Each written answer names the words it cites: the real search must find every one."""
+    client, user_id = demo
+    with app.app_context():
+        chats = db.session().query(Chat).filter_by(user_id=user_id).order_by(Chat.id).all()
+        assert [chat.title for chat in chats] == [turns[0][0] for _, _, turns in demo_samples.CHATS]
+        for chat, (_, _, turns) in zip(chats, demo_samples.CHATS):
+            assert chat.sample
+            for (question, answer), (asked, plan, _) in zip(answers.turns(chat), turns):
+                assert question.text == asked and answer.status == "done"
+                wanted = sum(1 for _, cited in plan if cited)
+                if answer.abstained:
+                    assert wanted == 0
+                else:
+                    assert len(answer.citations) == wanted, question.text
+    page = words(client.get(f"/chats/{chats[0].id}"))
+    assert "Sample answer, written for the demo" in page and "[1] Sinag Solar Staff Handbook" in page
+    assert "Searched for: Can I carry the unused ones over?" in page
+    assert "The documents don't say" in words(client.get(f"/chats/{chats[2].id}"))
+

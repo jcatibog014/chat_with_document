@@ -1,0 +1,96 @@
+{# One answer, as a catalogue card: its words with numbered citation tags, its sources, the passages
+   that were searched, and the thumbs. While it is being written (waiting or answering), app.js streams
+   the words into it, then puts the finished card (this template again) in its place. #}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import csrf %}
+<article class="answer card catalog-card{% if answer.abstained %} is-abstained{% endif %}" id="answer-{{ answer.id }}"
+         {% if answer.status == 'waiting' %}data-stream-url="{{ url_for('chats.stream', chat_id=chat.id, answer_id=answer.id) }}"{% endif %}>
+  {% if answer.status in ('waiting', 'answering') %}
+    <p class="answer-status" role="status"><span class="spinner" aria-hidden="true"></span>
+      <span data-answer-status>{{ 'Writing the answer' if answer.status == 'answering' else 'Waiting for the answer' }}</span></p>
+    <p class="answer-query muted small" data-answer-query hidden></p>
+    <div class="answer-text answer-live" data-answer-live></div>
+    {% if answer.status == 'waiting' %}
+      <noscript>
+        <form method="post" action="{{ url_for('chats.answer_waiting', chat_id=chat.id, answer_id=answer.id) }}">
+          {{ csrf() }}<button class="button button-small" type="submit">Get the answer</button>
+        </form>
+      </noscript>
+    {% else %}
+      <noscript><p class="muted small"><a href="">Reload the page</a> in a moment to see it.</p></noscript>
+    {% endif %}
+
+  {% elif answer.status == 'failed' %}
+    {% set question = question_of(answer) %}
+    <p class="answer-problem">{{ icon('alert') }} <span>{{ answer.error or 'Something went wrong.' }}</span></p>
+    {% if question %}
+      <form method="post" action="{{ url_for('chats.ask_more', chat_id=chat.id) }}">
+        {{ csrf() }}<input type="hidden" name="question" value="{{ question.text }}">
+        <input type="hidden" name="mode" value="{{ answer.mode }}"><input type="hidden" name="k" value="{{ answer.k }}">
+        {% if answer.rerank %}<input type="hidden" name="rerank" value="1">{% endif %}
+        <button class="button button-small button-quiet" type="submit">{{ icon('retry', 16) }} Ask again</button>
+      </form>
+    {% endif %}
+
+  {% else %}
+    {% set question = question_of(answer) %}
+    {% if answer.search_query and question and answer.search_query != question.text %}
+      <p class="answer-query muted small">{{ icon('search', 16) }} <span>Searched for: {{ answer.search_query }}</span></p>
+    {% endif %}
+    <div class="answer-text">{{ render_answer(answer) }}</div>
+    {% set sources = sources_of(answer) %}
+    {% if sources %}
+      <h3 class="sources-title">Sources</h3>
+      <ol class="sources">
+        {% for source in sources %}
+          <li class="source" id="source-{{ answer.id }}-{{ source.n }}">
+            <p class="source-head">
+              <span class="cite">[{{ source.n }}]</span>
+              <a href="{{ url_for('documents.show', document_id=source.document.id, _anchor=('page-' ~ source.page) if source.document.has_pages else None) }}">{{ source.document.title }}</a>
+              {% if source.document.has_pages %}<span class="muted">p. {{ source.page }}</span>{% endif %}
+              {% if source.heading %}<span class="passage-path">{{ source.heading|replace(' > ', ' › ') }}</span>{% endif %}
+            </p>
+            {% for quote in source.quotes[:3] %}<blockquote class="source-quote">{{ quote }}</blockquote>{% endfor %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+    {% if answer.hits %}
+      {% set cited = answer.citations|map(attribute='chunk_id')|list %}
+      <details class="searched"{% if answer.abstained %} open{% endif %}>
+        <summary>{{ 'The closest passages' if answer.abstained else 'The ' ~ plural(answer.hits|length, 'passage') ~ ' found' }}</summary>
+        <ol class="searched-list">
+          {% for hit in answer.hits %}
+            <li>
+              <span class="result-rank" aria-label="Rank {{ hit.rank }}">{{ hit.rank }}</span>
+              <span class="searched-where">
+                <a href="{{ url_for('documents.show', document_id=hit.document_id, _anchor=('page-' ~ hit.page) if hit.document.has_pages else None) }}">{{ hit.document.title }}</a>
+                {% if hit.document.has_pages %}<span class="muted">p. {{ hit.page }}</span>{% endif %}
+                {% if hit.heading %}<span class="passage-path">{{ hit.heading|replace(' > ', ' › ') }}</span>{% endif %}
+                {% if hit.chunk_id and hit.chunk_id in cited %}<span class="pill pill-accent">Cited</span>{% endif %}
+              </span>
+              <span class="searched-scores mono">
+                {%- if hit.vector is not none %}cos {{ '%.2f'|format(hit.vector) }}{% endif %}
+                {%- if hit.keyword is not none %} · bm25 {{ '%.1f'|format(hit.keyword) }}{% endif %}
+                {%- if hit.rerank is not none %} · rerank {{ '%.2f'|format(hit.rerank) }}{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ol>
+      </details>
+    {% endif %}
+    <div class="answer-foot">
+      <span class="muted small">
+        {%- if answer.sample %}Sample answer, written for the demo
+        {%- else %}
+          {%- if answer.practice and answer.model %}Practice answer{% elif answer.model %}{{ model_name(answer.model) }}{% else %}No Claude call{% endif %}
+          · {{ '%.1f'|format(answer.took_ms / 1000) }} s · {{ cost_of(answer) }}
+        {%- endif %}</span>
+      <form class="feedback" method="post" action="{{ url_for('chats.feedback', chat_id=chat.id, answer_id=answer.id) }}" data-feedback>
+        {{ csrf() }}
+        <button class="icon-button" type="submit" name="value" value="up" aria-pressed="{{ 'true' if answer.feedback == 1 else 'false' }}" aria-label="Helpful" title="Helpful">{{ icon('thumb-up', 18) }}</button>
+        <button class="icon-button" type="submit" name="value" value="down" aria-pressed="{{ 'true' if answer.feedback == -1 else 'false' }}" aria-label="Not helpful" title="Not helpful">{{ icon('thumb-down', 18) }}</button>
+      </form>
+    </div>
+  {% endif %}
+</article>

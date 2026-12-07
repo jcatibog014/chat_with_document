@@ -1,0 +1,13 @@
+{% from "_icons.html" import icon %}
+{% from "_chat_row.html" import chat_row %}
+{% if recent_chats %}
+<section class="home-panel">
+  <div class="row-between panel-head">
+    <h2>Recent Chats</h2>
+    <a class="button button-quiet button-small" href="{{ url_for('chats.index') }}">See all {{ icon('arrow', 16) }}</a>
+  </div>
+  <ul class="chat-list">
+    {% for chat in recent_chats %}{{ chat_row(chat, chat.messages|selectattr('role', 'equalto', 'user')|list|length) }}{% endfor %}
+  </ul>
+</section>
+{% endif %}

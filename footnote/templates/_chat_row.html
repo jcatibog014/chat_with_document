@@ -1,0 +1,12 @@
+{# One chat in a list: its title, how many questions, which documents, and when. #}
+{% macro chat_row(chat, questions) %}
+  <li class="chat-row">
+    <a href="{{ url_for('chats.show', chat_id=chat.id) }}">
+      <span class="chat-row-title">{{ chat.title }}</span>
+      <span class="chat-row-meta">
+        <span>{{ plural(questions, 'question') }} · {{ 'All documents' if chat.scope == 'all' else plural(chat.documents|length, 'document') }} · {{ chat.updated_at|ago }}</span>
+        {% if chat.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+      </span>
+    </a>
+  </li>
+{% endmacro %}

@@ -256,7 +256,116 @@ function setUpDropBox() {
   });
 }
 
+// A form marked data-js-flag tells the server JavaScript is on (js=1): the New chat form then
+// doesn't wait for the answer, because the chat page streams it.
+function setUpJsFlag() {
+  document.querySelectorAll("form[data-js-flag]").forEach((form) => {
+    const flag = document.createElement("input");
+    Object.assign(flag, { type: "hidden", name: "js", value: "1" });
+    form.append(flag);
+  });
+}
+
+// Ctrl+Enter (or Cmd+Enter) in a question box sends it.
+function setUpSubmitKeys() {
+  document.querySelectorAll("textarea[data-submit-keys]").forEach((box) => {
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        box.form.requestSubmit();
+      }
+    });
+  });
+}
+
+// An answer being written: open its stream (server-sent events) and show the words as they
+// come. At "done" the server sends the finished card (citations, sources), which replaces it.
+function streamAnswer(card, onEnd) {
+  const status = card.querySelector("[data-answer-status]");
+  const query = card.querySelector("[data-answer-query]");
+  const live = card.querySelector("[data-answer-live]");
+  const source = new EventSource(card.dataset.streamUrl);
+  card.removeAttribute("data-stream-url");
+  let finished = false;
+  const words = (event) => JSON.parse(event.data).words;
+  source.addEventListener("status", (event) => { status.textContent = words(event); });
+  source.addEventListener("query", (event) => {
+    query.textContent = `Searching for: ${words(event)}`;
+    query.hidden = false;
+  });
+  source.addEventListener("text", (event) => {
+    status.textContent = "Writing the answer";
+    live.textContent += words(event);
+  });
+  source.addEventListener("done", (event) => {
+    finished = true;
+    source.close();
+    const box = document.createElement("div");
+    box.innerHTML = JSON.parse(event.data).html;
+    const done = box.firstElementChild;
+    card.replaceWith(done);
+    setUpFeedback(done);
+    onEnd();
+  });
+  source.addEventListener("error", () => {
+    if (finished) return;
+    source.close();
+    window.location.reload(); // the page shows how far the answer got
+  });
+}
+
+function setUpChat() {
+  const turns = document.querySelector("[data-turns]");
+  const form = document.querySelector("form[data-ask-form]");
+  const button = form && form.querySelector("[data-ask-button]");
+  const problem = form && form.querySelector("[data-ask-problem]");
+  const ready = () => { if (button) button.disabled = false; };
+  document.querySelectorAll("article[data-stream-url]").forEach((card) => streamAnswer(card, ready));
+  document.querySelectorAll("[data-feedback]").forEach((feedbackForm) => setUpFeedback(feedbackForm.closest("article")));
+  if (!form || !turns) return;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    data.append("js", "1");
+    button.disabled = true;
+    problem.hidden = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body: data, headers: { Accept: "application/json" } });
+      const answer = await response.json();
+      if (!response.ok) throw new Error(answer.problem || "The question couldn't be sent. Please try again.");
+      turns.insertAdjacentHTML("beforeend", answer.html);
+      form.querySelector("textarea").value = "";
+      const card = turns.lastElementChild.querySelector("article");
+      card.dataset.streamUrl = answer.stream;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      streamAnswer(card, ready);
+    } catch (error) {
+      problem.textContent = error.message;
+      problem.hidden = false;
+      button.disabled = false;
+    }
+  });
+}
+
+// The thumbs under an answer: pressed without reloading the page.
+function setUpFeedback(card) {
+  const form = card && card.querySelector("form[data-feedback]");
+  if (!form || form.dataset.ready) return;
+  form.dataset.ready = "1";
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    data.append("value", event.submitter.value);
+    data.append("js", "1");
+    const response = await fetch(form.action, { method: "POST", body: data, headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const { feedback } = await response.json();
+    form.querySelector('[value="up"]').setAttribute("aria-pressed", String(feedback === 1));
+    form.querySelector('[value="down"]').setAttribute("aria-pressed", String(feedback === -1));
+  });
+}
+
 // Startup: every part looks for its own elements and does nothing if they aren't on the page.
 const setUps = [setUpToasts, setUpWatchChanges, setUpTheme, setUpMenu, setUpPopovers, setUpConfirm,
-  setUpAutoSubmit, setUpCopy, setUpStatusWatch, setUpPrint, setUpDropBox];
+  setUpAutoSubmit, setUpCopy, setUpStatusWatch, setUpPrint, setUpDropBox, setUpJsFlag, setUpSubmitKeys, setUpChat];
 document.addEventListener("DOMContentLoaded", () => setUps.forEach((setUp) => setUp()));

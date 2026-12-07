@@ -1,0 +1,5 @@
+{# One question and its answer. #}
+<li class="turn">
+  <div class="question"><p>{{ question.text }}</p></div>
+  {% if answer %}{% include "_answer.html" %}{% endif %}
+</li>

@@ -183,8 +183,8 @@ Rules for every stage:
 - [x] Stage 1: Setup (PR #1)
 - [x] Stage 2: Documents + Try Demo (PR #2)
 - [x] Stage 3: Chunking & Embeddings (PR #3)
-- [x] Stage 4: Retrieval + Find Passages
-- [ ] Stage 5: Chat with Citations
+- [x] Stage 4: Retrieval + Find Passages (PR #4)
+- [x] Stage 5: Chat with Citations
 - [ ] Stage 6: Source Viewer + Collections
 - [ ] Stage 7: Retrieval Lab
 - [ ] Stage 8: Evaluation Suite
@@ -215,4 +215,12 @@ From the plan approved on 2026-12-03:
 - **The weak-match floor** is a cosine: 0.18 for the practice embedder, set from the demo (questions the samples answer scored 0.23 to 0.71; unrelated ones 0.13 to 0.16), and 0.35 for Voyage, a starting guess until real Voyage searches are measured (stage 8). Words search has no cosine, so there the best passage must hold at least half the question's words.
 - **Reranking** reads the top 20. Voyage's model is set by `VOYAGE_RERANK_MODEL` (default `rerank-2.5`). Without a key (and in the demo) a practice reranker scores 0.7 x the share of the question's words a passage has + 0.3 x the share of its word pairs.
 - **Find Passages is a GET form**, so a search has its own address. Searches that call Voyage are limited to 200 a day per account (100 for a demo) besides the daily money cap; words search and the practice embedder are free and unlimited. The filter is one document or all (collections come in stage 6).
+- **Chats (stage 5)** are `chats` + `chat_documents` (the ticked documents, for scope "chosen"; collections come in stage 6) and `messages`, one row per question and per answer. An answer row keeps the settings it used (mode, k, rerank, index), the search it ran (`search_query`), its state (`waiting` -> `answering` -> `done`/`failed`), and its model, tokens, cost and time. **Feedback is a column** on the answer (1, -1 or empty), not a table. `citations` keep each cited range's own character offsets in the document's full text; `retrieval_hits` keep every score of each passage searched (the "why" panel of stage 6 reads them).
+- **Streaming** is Server-Sent Events: asking saves a `waiting` answer, and the page's EventSource opens `/chats/<id>/answers/<a>/stream`. The stream's generator runs after the request's database session has closed, so it opens its own (`db.new_session`). Words are sent as Claude writes them; at the end the finished card (the same template as a page load) replaces the live one. An answer left `waiting` or `answering` for 3 minutes is marked failed, with "Ask again". Without JavaScript, the form answers before the page loads. Only one answer at a time per chat.
+- **Citations** use `search_result` blocks (one text block per sentence, `sentences.spans`) in the user turn; earlier turns go back as plain text (at most 3 pairs), as citations aren't allowed in user turns. A citation's `start_block_index`/`end_block_index` map back to sentence offsets. Citation numbers count passages, not sentences: every sentence from the same passage shares its tag.
+- **The follow-up rewrite** is a structured-output call (`SearchQuery`, effort low) made only when the chat has earlier turns; on any error the plain question is searched. Practice mode can't rewrite, so it adds the last question to the search when the new one leans on it ("it", "they", "and", "what about"...) or has one word or fewer.
+- **Abstaining** happens twice: a weak search (stage 4's floor) answers "The documents don't say." with no Claude call; and an answer from Claude that starts with those words and has no citations counts as abstained too.
+- **The practice answer is extractive**: it quotes the 1 to 3 sentences of the found passages that share the most words with the question, with real citation objects, so the whole chain (citations, offsets, sources) runs offline.
+- **Sample chats** run the real `answers.run` (rewrite, search, citations) with a scripted `FakeClaude(answers=...)`: each sample sentence names the words it cites, and the real code finds them in the passages found. `Message.sample` marks those answers "Sample answer, written for the demo", so a live question asked in a sample chat isn't labelled as a sample.
+- **The model and the chat effort** (low, medium, high; default medium) are the admin's, in Settings > Plan and Usage. Sources link to the document page at the cited page; stage 6's source viewer will mark the words.
 - **The upload box** is the whole drop area: with JavaScript it takes dropped files and lists the chosen names; without it, the browser's own file button shows.

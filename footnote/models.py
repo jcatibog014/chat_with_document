@@ -10,8 +10,8 @@ adding up many small Claude and Voyage calls never collects float rounding error
 """
 from datetime import date, datetime
 
-from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint,
-                        false)
+from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String, Text,
+                        UniqueConstraint, false)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .dates import utcnow
@@ -204,3 +204,128 @@ class Chunk(Base):
     text: Mapped[str] = mapped_column(Text)
     tokens: Mapped[int] = mapped_column(Integer)            # an estimate (chunking.approx_tokens)
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+
+class Chat(Base):
+    """One conversation about the user's documents.
+
+    `scope` says which documents its questions search: "all" (every document, also ones
+    added later) or "chosen" (only those in chat_documents).
+    """
+    __tablename__ = "chats"
+    __table_args__ = {"sqlite_autoincrement": True}  # share links (stage 9) name chats by id
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    scope: Mapped[str] = mapped_column(String(10), default="all", server_default="all")
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # the last question
+
+    messages: Mapped[list["Message"]] = relationship(back_populates="chat", order_by="Message.id",
+                                                     cascade="all, delete-orphan", passive_deletes=True)
+    documents: Mapped[list[Document]] = relationship(secondary="chat_documents", order_by="Document.title")
+
+
+class ChatDocument(Base):
+    """A document a "chosen" chat searches."""
+    __tablename__ = "chat_documents"
+
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True, index=True)
+
+
+class Message(Base):
+    """One turn of a chat: the person's question (role "user") or the answer ("assistant").
+
+    An answer is made in steps, and `status` says how far it is: "waiting" (asked, not
+    answered yet), "answering" (searching, then Claude writing), "done" or "failed"
+    (`error` says why, in plain words). `search_query` is what was searched: the question
+    itself, or for a follow-up the question rewritten to stand alone. `abstained` is set
+    when the documents don't say, and the answer says so instead of guessing. `feedback`
+    is the person's thumbs: 1 helpful, -1 not.
+    """
+    __tablename__ = "messages"
+    __table_args__ = (Index("ix_messages_chat_id_id", "chat_id", "id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(10))
+    text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(10), default="done", server_default="done")
+    error: Mapped[str | None] = mapped_column(Text)
+    search_query: Mapped[str | None] = mapped_column(String(1000))
+    abstained: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # How it was answered: the search settings, the index, and the model.
+    mode: Mapped[str] = mapped_column(String(10), default="hybrid", server_default="hybrid")
+    k: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    rerank: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    chunk_set_id: Mapped[int | None] = mapped_column(ForeignKey("chunk_sets.id", ondelete="SET NULL"), index=True)
+    model: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    practice: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    cost_micros: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # Claude and Voyage together
+    took_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    feedback: Mapped[int | None] = mapped_column(Integer)
+    # A demo's written sample answer (demo_samples.CHATS), not Claude's.
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    chat: Mapped[Chat] = relationship(back_populates="messages")
+    citations: Mapped[list["Citation"]] = relationship(order_by="Citation.id", cascade="all, delete-orphan",
+                                                       passive_deletes=True)
+    hits: Mapped[list["RetrievalHit"]] = relationship(order_by="RetrievalHit.rank", cascade="all, delete-orphan",
+                                                      passive_deletes=True)
+
+
+class Citation(Base):
+    """One citation in an answer: some sentences of one passage that back one part of it.
+
+    `n` is the source's number in the answer ([1], [2]...): passages are numbered in the
+    order they are first cited. `answer_start`/`answer_end` point into the answer's text;
+    `start_char`/`end_char` into the document's full text (the cited sentences), so the
+    words can still be found after the index is built again (`chunk_id` is then empty).
+    """
+    __tablename__ = "citations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), index=True)
+    n: Mapped[int] = mapped_column(Integer)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    chunk_id: Mapped[int | None] = mapped_column(ForeignKey("chunks.id", ondelete="SET NULL"), index=True)
+    page: Mapped[int] = mapped_column(Integer, default=1)
+    heading: Mapped[str] = mapped_column(String(400), default="", server_default="")
+    answer_start: Mapped[int] = mapped_column(Integer)
+    answer_end: Mapped[int] = mapped_column(Integer)
+    start_char: Mapped[int] = mapped_column(Integer)
+    end_char: Mapped[int] = mapped_column(Integer)
+    cited_text: Mapped[str] = mapped_column(Text)
+
+    document: Mapped[Document] = relationship()
+
+
+class RetrievalHit(Base):
+    """A passage the search found for one answer, with all its scores (as retrieval.Hit)."""
+    __tablename__ = "retrieval_hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), index=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    chunk_id: Mapped[int | None] = mapped_column(ForeignKey("chunks.id", ondelete="SET NULL"), index=True)
+    rank: Mapped[int] = mapped_column(Integer)
+    page: Mapped[int] = mapped_column(Integer, default=1)
+    page_end: Mapped[int] = mapped_column(Integer, default=1)
+    heading: Mapped[str] = mapped_column(String(400), default="", server_default="")
+    start_char: Mapped[int] = mapped_column(Integer)
+    end_char: Mapped[int] = mapped_column(Integer)
+    vector: Mapped[float | None] = mapped_column(Float)
+    vector_rank: Mapped[int | None] = mapped_column(Integer)
+    keyword: Mapped[float | None] = mapped_column(Float)
+    keyword_rank: Mapped[int | None] = mapped_column(Integer)
+    fused: Mapped[float | None] = mapped_column(Float)
+    rerank: Mapped[float | None] = mapped_column(Float)
+    before_rerank: Mapped[int | None] = mapped_column(Integer)
+
+    document: Mapped[Document] = relationship()
