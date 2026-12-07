@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}Compare - Lab - {{ APP_NAME }}{% endblock %}
+{% macro settings_card(letter, column) %}
+  {% set key = letter|lower %}
+  <fieldset class="lab-column-settings">
+    <legend><span class="lab-letter">{{ letter }}</span> <span class="visually-hidden">Column {{ letter }}</span></legend>
+    <label class="field">
+      <span class="field-label">Index</span>
+      <select name="{{ key }}_set">
+        {% if letter != 'A' %}<option value="off"{% if not column %} selected{% endif %}>Not used</option>{% endif %}
+        {% for chunk_set in sets.values() %}
+          <option value="{{ chunk_set.id }}"{% if column and column.chunk_set.id == chunk_set.id %} selected{% endif %}>{{ chunk_set.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="lab-column-row">
+      <label class="field">
+        <span class="field-label">Search by</span>
+        <select name="{{ key }}_mode">
+          {% for mode, name in modes.items() %}<option value="{{ mode }}"{% if column and column.mode == mode %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Show</span>
+        <select name="{{ key }}_k">
+          {% for n in top_ks %}<option value="{{ n }}"{% if (column.k if column else 5) == n %} selected{% endif %}>Top {{ n }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="check-line"><input type="checkbox" name="{{ key }}_rerank" value="1"{% if column and column.rerank %} checked{% endif %}> <span>Rerank the top {{ candidates }}</span></label>
+  </fieldset>
+{% endmacro %}
+{% block content %}
+  {{ page_head('Lab') }}
+  {% include "_lab_tabs.html" %}
+  {% if not docs %}
+    {% call empty('Nothing to Compare Yet', 'Add documents to your library. Then you can compare ways of finding passages.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% else %}
+    <form class="card search-card lab-form" method="get" action="{{ url_for('lab.compare') }}" role="search">
+      <div class="search-row">
+        <label class="visually-hidden" for="lab-q">Question</label>
+        <input id="lab-q" type="search" name="q" value="{{ question }}" maxlength="500" required placeholder="A question to search for">
+        <label class="visually-hidden" for="lab-doc">Search in</label>
+        <select id="lab-doc" name="doc" class="lab-in">
+          <option value="">All documents</option>
+          {% if shelf %}<optgroup label="Collections">{% for collection, count in shelf %}<option value="c{{ collection.id }}"{% if 'c' ~ collection.id == doc %} selected{% endif %}>{{ collection.name }}</option>{% endfor %}</optgroup><optgroup label="Documents">{% endif %}
+          {% for d in docs %}<option value="{{ d.id }}"{% if d.id|string == doc %} selected{% endif %}>{{ d.title }}</option>{% endfor %}
+          {% if shelf %}</optgroup>{% endif %}
+        </select>
+      </div>
+      <div class="lab-settings">
+        {% for letter in letters %}{{ settings_card(letter, columns|selectattr('letter', 'equalto', letter)|first) }}{% endfor %}
+      </div>
+      <div class="ask-foot">
+        <p class="muted small">Each column searches the same question its own way. <a href="{{ url_for('lab.indexes') }}">Build another index</a> to compare ways of cutting the documents.</p>
+        <button class="button" type="submit">{{ icon('compare') }} Compare</button>
+      </div>
+    </form>
+
+    {% if ran %}
+      <p class="search-summary">
+        {% if example %}<span class="pill pill-sample" title="A sample question, run on the sample documents">Example</span>{% endif %}
+        <span>“{{ question }}”</span>
+      </p>
+      {% if agreement %}<p class="muted small lab-agreement">Found by both: {% for a, b, shared, of in agreement %}{{ a }} and {{ b }} share {{ shared }} of {{ of }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+      <div class="lab-columns lab-columns-{{ columns|length }}">
+        {% for column in columns %}
+          <section class="card lab-column" aria-label="Column {{ column.letter }}">
+            <header class="lab-column-head">
+              <h2><span class="lab-letter">{{ column.letter }}</span> {{ column.chunk_set.name }}</h2>
+              <p class="muted small">{{ describe(column.chunk_set) }} · {{ model_label(column.chunk_set.embed_model) }}</p>
+              <p class="small"><strong>{{ column.label }}</strong>
+                {% if column.result %} · {{ column.result.timings.total }} ms · {{ dollars(column.result.cost_micros) if column.result.cost_micros else 'free' }}{% endif %}</p>
+            </header>
+            {% if column.problem %}
+              <p class="answer-problem">{{ icon('alert') }} <span>{{ column.problem }}</span></p>
+            {% elif column.result %}
+              {% if column.result.weak %}<p class="lab-weak small">{{ icon('info', 16) }} <span>A weak match: the documents may not say.</span></p>{% endif %}
+              <ol class="lab-hits">
+                {% for hit in column.result.hits %}{% set chunk = hit.chunk %}
+                  <li class="lab-hit">
+                    <p class="passage-head">
+                      <span class="result-rank" aria-label="Rank {{ hit.rank }}">{{ hit.rank }}</span>
+                      <a class="result-doc" href="{{ url_for('documents.show', document_id=chunk.document_id, _anchor=('page-' ~ chunk.page) if has_pages[chunk.document_id] else None) }}">{{ titles[chunk.document_id] }}</a>
+                      {% if has_pages[chunk.document_id] %}<span class="muted">p. {{ chunk.page }}</span>{% endif %}
+                    </p>
+                    {% if chunk.heading %}<p class="passage-path small">{{ chunk.heading|replace(' > ', ' › ') }}</p>{% endif %}
+                    {% set body = blocks_of(chunk.text)|rejectattr('kind', 'equalto', 'heading')|map(attribute='text')|join(' ') %}
+                    <p class="lab-snippet">{{ highlight(body|truncate(220, true, '…', 0), column.result.query_terms) }}</p>
+                    <p class="lab-hit-foot">
+                      <span class="mono small muted">
+                        {%- if hit.vector is not none %}cos {{ '%.2f'|format(hit.vector) }}{% endif %}
+                        {%- if hit.keyword is not none %}{% if hit.vector is not none %} · {% endif %}bm25 {{ '%.1f'|format(hit.keyword) }}{% endif %}
+                        {%- if hit.rerank is not none %} · rerank {{ '%.2f'|format(hit.rerank) }}{% endif %}
+                      </span>
+                      {% set also = column.also.get(hit.rank, []) %}
+                      {% if also %}<span class="lab-also" title="The other columns that found this passage too">Also in {{ also|join(', ') }}</span>
+                      {% elif columns|length > 1 %}<span class="lab-only">Only {{ column.letter }}</span>{% endif %}
+                    </p>
+                  </li>
+                {% endfor %}
+              </ol>
+              {% if not column.result.hits %}<p class="muted">Nothing matched.</p>{% endif %}
+            {% endif %}
+          </section>
+        {% endfor %}
+      </div>
+      <p class="muted small search-timings">Two passages count as the same when they are in the same document and overlap by at least half, even if the indexes cut them differently.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

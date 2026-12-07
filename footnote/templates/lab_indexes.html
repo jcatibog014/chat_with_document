@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, select, field %}
+{% from "_icons.html" import icon %}
+{% block title %}Indexes - Lab - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Lab') }}
+  {% include "_lab_tabs.html" %}
+  <div class="index-layout">
+    <section>
+      <ul class="lab-index-list">
+        {% for chunk_set in sets %}{% set state = progress[chunk_set.id] %}{% set size = sizes[chunk_set.id] %}
+          <li class="card catalog-card lab-index">
+            <h2 class="row-title">{{ chunk_set.name }}
+              {% if chunk_set.is_main %}<span class="pill pill-accent">Main</span>{% endif %}
+              {% if chunk_set.sample %}<span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</h2>
+            <p class="muted">{{ describe(chunk_set) }} · {{ model_label(chunk_set.embed_model) }}</p>
+            <p class="small lab-index-state{% if state.status in ('failed', 'paused', 'stopped') %} is-problem{% endif %}">{{ state.words }}{% if size %} · {{ size[1] }} tokens a passage on average{% endif %}{% if chunk_set.cost_micros %} · cost {{ dollars(chunk_set.cost_micros) }}{% endif %}</p>
+            {% if state.status == 'indexing' %}<progress max="{{ state.total or 1 }}" value="{{ state.done }}"></progress> <a href="{{ url_for('lab.indexes') }}" class="small">Reload</a>{% endif %}
+            <div class="lab-index-actions">
+              {% if state.waiting and state.status != 'indexing' %}
+                <form method="post" action="{{ url_for('lab.resume', chunk_set_id=chunk_set.id) }}">{{ csrf() }}<button class="button button-small button-quiet" type="submit">{{ icon('retry', 16) }} Index the rest</button></form>
+              {% endif %}
+              {% if chunk_set.is_main %}
+                <a class="button button-small button-quiet" href="{{ url_for('search_index.show') }}">{{ icon('settings', 16) }} Change it</a>
+              {% else %}
+                <form method="post" action="{{ url_for('lab.delete', chunk_set_id=chunk_set.id) }}" data-confirm="Delete the index {{ chunk_set.name }}? Its passages and vectors are deleted.">
+                  {{ csrf() }}<button class="button button-small button-quiet" type="submit">{{ icon('trash', 16) }} Delete</button>
+                </form>
+              {% endif %}
+              <a class="button button-small" href="{{ url_for('lab.compare', a_set=sets[0].id, b_set=chunk_set.id, b_mode='hybrid') if not chunk_set.is_main else url_for('lab.compare') }}">{{ icon('compare', 16) }} Compare</a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="room muted small">{{ used }} of {{ room }} Lab indexes. New documents go into every index.</p>
+    </section>
+
+    <section class="card catalog-card">
+      <h2>Build Another Index</h2>
+      {% if used >= room %}
+        <p class="muted">You have {{ room }} Lab indexes, the most there can be. Delete one to build another.</p>
+      {% else %}
+        <p class="muted">Cut and embed every document another way, then compare it with the main index. The main index doesn't change.</p>
+        <form method="post" action="{{ url_for('lab.build') }}" class="stack">
+          {{ csrf() }}
+          {{ field('name', 'Name', '', attrs='required maxlength="80" placeholder="Small windows"') }}
+          <fieldset class="choice-list">
+            <legend class="field-label">How to cut</legend>
+            {% for key, name in strategies.items() %}
+              <label class="choice"><input type="radio" name="strategy" value="{{ key }}"{% if key == 'fixed' %} checked{% endif %}> <span><strong>{{ name }}</strong></span></label>
+            {% endfor %}
+          </fieldset>
+          <div class="field-row">
+            {{ select('size', 'Passage size', size_choices, 150) }}
+            {{ select('overlap', 'Overlap', overlap_choices, 25, hint='Not for paragraphs') }}
+          </div>
+          <fieldset class="choice-list">
+            <legend class="field-label">Embedding model <span class="hint">About {{ estimate_tokens|number }} tokens for your library</span></legend>
+            {% for model, name, note in models %}
+              <label class="choice">
+                <input type="radio" name="model" value="{{ model }}"{% if loop.first %} checked{% endif %}>
+                <span><strong>{{ name }}</strong> <span class="muted">{{ note }}</span> <span class="choice-cost">{{ estimates[model]|capitalize }}</span></span>
+              </label>
+            {% endfor %}
+          </fieldset>
+          {% if g.user.is_demo %}<p class="muted small">The demo always uses the free practice embedder.</p>
+          {% elif not has_voyage %}<p class="muted small">Voyage models show here when the site has a <code>VOYAGE_API_KEY</code>.</p>{% endif %}
+          <div class="form-actions"><button class="button" type="submit">{{ icon('plus') }} Build the index</button></div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

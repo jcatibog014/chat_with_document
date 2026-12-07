@@ -126,6 +126,36 @@ def rebuild(s, app, user, chunk_set, strategy, size, overlap, model):
     s.flush()
 
 
+def new_set(s, app, user, name, strategy, size, overlap, model, sample=False):
+    """Another index for the Retrieval Lab: every document cut with these settings (no vectors
+    yet). New documents join it too. The caller commits, then calls start()."""
+    strategy, size, overlap = chunking.clean_settings(strategy, size, overlap)
+    if model not in {choice[0] for choice in embeddings.choices(app, user)}:
+        model = embeddings.default_model(app, user)
+    found = ChunkSet(user_id=user.id, name=name, is_main=False, strategy=strategy, size=size, overlap=overlap,
+                     embed_model=model, dims=dims_of(model), status="ready", sample=sample,
+                     created_at=utcnow(), updated_at=utcnow())
+    s.add(found)
+    s.flush()
+    for document in s.scalars(select(Document).where(Document.user_id == user.id).order_by(Document.id)):
+        chunk_document(s, found, document)
+    s.flush()
+    return found
+
+
+def listing(s, user):
+    """Every index of the user: the main one first, then the Lab's, oldest first."""
+    return s.scalars(select(ChunkSet).where(ChunkSet.user_id == user.id)
+                     .order_by(ChunkSet.is_main.desc(), ChunkSet.id)).all()
+
+
+def describe(chunk_set):
+    """"Paragraphs, 300 tokens" (for menus)."""
+    short = {"paragraph": "Paragraphs", "fixed": "Fixed windows", "sentence": "Sentences"}
+    words = f"{short.get(chunk_set.strategy, chunk_set.strategy)}, {chunk_set.size} tokens"
+    return words + (f", {chunk_set.overlap} overlap" if chunk_set.overlap else "")
+
+
 def rebuild_allowed(s, user, model, moment):
     """Rebuilding costs money (with Voyage) and time: a few a day. Counts one."""
     paid = model != embeddings.PRACTICE_MODEL

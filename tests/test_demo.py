@@ -34,7 +34,8 @@ def test_the_welcome_toast_says_who_you_are(app):
 
 @pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/library/collections",
                                  "/library/collections/new", "/documents/new", "/search", "/chats",
-                                 "/chats/new", "/settings/account", "/settings/usage"])
+                                 "/chats/new", "/lab/compare", "/lab/indexes", "/settings/account",
+                                 "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -155,3 +156,13 @@ def test_a_sample_citation_opens_at_its_words(app, demo):
     html = text(client.get(f"/chats/{chat_id}/answers/{answer_id}/sources/1"))
     assert '<mark class="cited">' in html and " ".join(cited.split())[:40] in " ".join(html.split())
     assert "Open the PDF at page" in html
+
+
+def test_the_lab_opens_with_an_example_comparison(app, demo):
+    client, _ = demo
+    page = words(client.get("/lab/compare"))
+    assert "Example" in page and demo_samples.LAB_QUESTION in page
+    assert "Small windows" in page and "A and B share" in page and "A and C share" in page
+    assert "Sinag Solar Customer FAQ" in page
+    indexes = words(client.get("/lab/indexes"))
+    assert "Small windows" in indexes and "Sample" in indexes and "Main" in indexes

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from flask import current_app
 
-from . import answers, documents, indexing, llm, parsing
+from . import answers, documents, embeddings, indexing, llm, parsing
 from .models import Chat, ChatDocument, Collection, CollectionDocument, Document, Message
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
@@ -60,6 +60,21 @@ def fill(s, me, moment):
     # Embed now, in this same transaction (the demo user isn't saved yet).
     indexing.embed_waiting(s, app, index.id, commit=False)
     index.created_at = moment - timedelta(days=6)
+    s.flush()
+
+
+# The Retrieval Lab's example question, and the demo's Lab index: (name, strategy, size, overlap).
+LAB_QUESTION = "How long is the battery warranty?"
+LAB_INDEX = ("Small windows", "fixed", 150, 25)
+
+
+def fill_lab(s, me, moment):
+    """A second index, cut in small fixed windows, to compare with the main one (practice: free)."""
+    app = current_app._get_current_object()
+    name, strategy, size, overlap = LAB_INDEX
+    found = indexing.new_set(s, app, me, name, strategy, size, overlap, embeddings.PRACTICE_MODEL, sample=True)
+    indexing.embed_waiting(s, app, found.id, commit=False)
+    found.created_at = moment - timedelta(days=2)
     s.flush()
 
 
