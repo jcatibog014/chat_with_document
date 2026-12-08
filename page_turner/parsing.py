@@ -141,14 +141,27 @@ def read_pdf(data):
 
 def pdf_page_text(page):
     """A page's text. Layout mode keeps a blank line between paragraphs, so paragraphs stay apart.
-    But it also sets columns side by side on one line, so a page in columns is read the plain way."""
+    But it also sets columns side by side on one line, so a page in columns is read the plain way.
+
+    Some PDFs draw every word on its own (Google Docs makes them so), and the plain way then puts each
+    word on a line of its own. For those the layout lines are kept even when they look like columns:
+    they are usually a form or a table, a label and its answer on one line."""
     try:
-        text = page.extract_text(extraction_mode="layout") or ""
+        layout = page.extract_text(extraction_mode="layout") or ""
     except Exception:  # layout mode is newer and pickier about odd fonts; the plain way still works
-        text = ""
-    if not text.strip() or in_columns(text):
-        text = page.extract_text() or ""
-    return text
+        layout = ""
+    if layout.strip() and not in_columns(layout):
+        return layout
+    plain = page.extract_text() or ""
+    if word_per_line(plain):
+        return layout if layout.strip() else " ".join(plain.split())
+    return plain
+
+
+def word_per_line(text):
+    """True when most lines hold one word: text that lost its lines, not a list of single words."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    return len(lines) >= 8 and sum(1 for line in lines if len(line.split()) == 1) >= len(lines) * 0.6
 
 
 def in_columns(text):
@@ -297,7 +310,16 @@ def pdf_pages(raw_pages):
             groups.append(lines)
         every_line = [line for group in groups for line in group]
         full = statistics.median(len(line) for line in every_line) if every_line else 0
-        pages.append(PAGE_JOIN.join(block for group in groups for block in pdf_blocks(group, full)))
+        # When most lines look like headings, the page is a form or a list ("Author  Ana Cruz",
+        # "College  College of Engineering"), not sections: only its opening line may be a heading.
+        mostly = len(every_line) >= 4 and sum(map(looks_like_heading, every_line)) > len(every_line) / 2
+        page_blocks = []
+        for n, group in enumerate(groups):
+            if mostly and n == 0 and looks_like_heading(group[0]):
+                page_blocks.append("## " + group[0])
+                group = group[1:]
+            page_blocks += pdf_blocks(group, full, headings=not mostly)
+        pages.append(PAGE_JOIN.join(page_blocks))
     # A heading that opens the document is its title.
     for n, page in enumerate(pages):
         if page.strip():
@@ -307,16 +329,21 @@ def pdf_pages(raw_pages):
     return pages
 
 
-def pdf_blocks(lines, full=None):
+def pdf_blocks(lines, full=None, headings=True):
     """Join what a PDF wrapped. A line ends its paragraph when it is clearly shorter than a full
-    line (`full` characters) and ends a sentence; a heading or a bullet always stands alone."""
+    line (`full` characters) and ends a sentence; a heading or a bullet always stands alone.
+    With `headings` off, no line is taken for a heading."""
     if not lines:
         return []
     if full is None:
         full = statistics.median(len(line) for line in lines)
-    blocks, current = [], ""
+    blocks, current, last = [], "", ""
     for line in lines:
-        if looks_like_heading(line) and not current.endswith(("-", ",")):
+        # After a full line that doesn't end a sentence, a short capitalised line is the rest of it
+        # ("...Purchase Intention in Topical Cosmetic" / "Products"), not a heading.
+        wrapped = bool(current) and len(last) >= full * 0.8 and not current.endswith(SENTENCE_END)
+        last = line
+        if headings and looks_like_heading(line) and not current.endswith(("-", ",")) and not wrapped:
             if current:
                 blocks.append(current)
             blocks.append("## " + line)
