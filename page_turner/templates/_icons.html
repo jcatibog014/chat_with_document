@@ -1,8 +1,9 @@
 {# Line icons, drawn here so no icon font or outside file is needed. #}
 
-{# The app's mark: a library catalogue card with a red rule and a dagger (†), the mark printers use for a
-   footnote. static/icons/logo.svg is drawn by hand; docs/make_icons.py makes the PNG icons from it. It is an <img>
-   so the browser caches it once. #}
+{# The app's mark: an open book under a speech bubble, a highlighted line on its left page (an answer and the
+   passage it came from). static/icons/logo.svg is the owner's drawing, kept as given (it equals
+   docs/logo/page-turner-logo.svg); docs/make_icons.py makes the PNG icons from it. It is an <img> so the
+   browser caches it once. #}
 {% macro logo(size=34) %}
   <img class="logo-mark" src="{{ url_for('static', filename='icons/logo.svg') }}" width="{{ size }}" height="{{ size }}" alt="">
 {% endmacro %}

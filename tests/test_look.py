@@ -101,7 +101,11 @@ def test_the_fonts_are_on_this_site():
         assert (ROOT / "static" / "fonts" / name).exists(), name
 
 
-def test_the_logo_is_a_plain_square_svg():
+def test_the_logo_is_a_plain_svg():
+    """The served logo is the owner's drawing as given: a picture only, nothing that runs or loads."""
     site = (ROOT / "static" / "icons" / "logo.svg").read_text(encoding="utf-8")
     assert site == (ROOT.parent / "docs" / "logo" / "page-turner-logo.svg").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 64 64"' in site and "<script" not in site
+    assert re.search(r'<svg [^>]*viewBox="[\d. -]+"', site)
+    for unsafe in ("<script", "<foreignObject", "<image", "href=\"http", "javascript:"):
+        assert unsafe not in site, unsafe
+    assert not re.search(r"\son\w+=", site)  # no onload= or other handlers
