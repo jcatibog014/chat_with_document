@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}Collections - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head('Library') %}
+    {% if has_docs %}<a class="button" href="{{ url_for('collections.new') }}">{{ icon('plus') }} New collection</a>{% endif %}
+  {% endcall %}
+  {% include "_library_tabs.html" %}
+  {% if rows %}
+    <ul class="collection-grid">
+      {% for collection, count in rows %}
+        <li class="collection-card">
+          <a href="{{ url_for('collections.show', collection_id=collection.id) }}">
+            {{ icon('collection', 22) }}
+            <span class="collection-card-name">{{ collection.name }}</span>
+            {% if collection.note %}<span class="collection-card-note">{{ collection.note }}</span>{% endif %}
+            <span class="doc-card-foot">
+              <span class="muted small">{{ plural(count, 'document') }}</span>
+              {% if collection.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="room muted small">{{ plural(rows|length, 'collection') }} of {{ most }}. A document can be in many collections.</p>
+  {% elif has_docs %}
+    {% call empty('No Collections Yet', 'Put documents that belong together in a collection. Then a chat or a search can look in that collection only.') %}
+      <a class="button" href="{{ url_for('collections.new') }}">{{ icon('plus') }} New collection</a>
+    {% endcall %}
+  {% else %}
+    {% call empty('No Collections Yet', 'Add documents to your library first. Then you can put them in collections.') %}
+      <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>
+    {% endcall %}
+  {% endif %}
+{% endblock %}

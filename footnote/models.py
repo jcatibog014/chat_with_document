@@ -206,26 +206,58 @@ class Chunk(Base):
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
 
 
+class Collection(Base):
+    """A named group of the user's documents ("HR and Policies"). A document can be in many.
+    A chat, a search or a test set can be limited to one collection."""
+    __tablename__ = "collections"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    documents: Mapped[list[Document]] = relationship(secondary="collection_documents", order_by="Document.title")
+
+
+class CollectionDocument(Base):
+    """A document in a collection (many-to-many)."""
+    __tablename__ = "collection_documents"
+
+    collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True,
+                                             index=True)
+
+
 class Chat(Base):
     """One conversation about the user's documents.
 
     `scope` says which documents its questions search: "all" (every document, also ones
-    added later) or "chosen" (only those in chat_documents).
+    added later), "chosen" (only those in chat_documents) or "collection" (the documents
+    in `collection` at the time of each question).
     """
     __tablename__ = "chats"
-    __table_args__ = {"sqlite_autoincrement": True}  # share links (stage 9) name chats by id
+    __table_args__ = {"sqlite_autoincrement": True}  # share links name chats by id
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(160))
     scope: Mapped[str] = mapped_column(String(10), default="all", server_default="all")
+    collection_id: Mapped[int | None] = mapped_column(ForeignKey("collections.id", ondelete="SET NULL"), index=True)
     sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # the last question
+    # A read-only share link names the chat and this nonce, signed (sharing.py). A new nonce
+    # makes a new link; none means the chat isn't shared, and every old link stops working.
+    share_nonce: Mapped[str | None] = mapped_column(String(24))
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     messages: Mapped[list["Message"]] = relationship(back_populates="chat", order_by="Message.id",
                                                      cascade="all, delete-orphan", passive_deletes=True)
     documents: Mapped[list[Document]] = relationship(secondary="chat_documents", order_by="Document.title")
+    collection: Mapped[Collection | None] = relationship()
 
 
 class ChatDocument(Base):
@@ -329,3 +361,124 @@ class RetrievalHit(Base):
     before_rerank: Mapped[int | None] = mapped_column(Integer)
 
     document: Mapped[Document] = relationship()
+
+
+class TestSet(Base):
+    """Questions with known answers, to measure search and answers (the Evaluation Suite).
+    `collection` limits it to one collection's documents (None: all of them)."""
+    __tablename__ = "test_sets"
+    __test__ = False  # not a pytest test class, despite the name
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    collection_id: Mapped[int | None] = mapped_column(ForeignKey("collections.id", ondelete="SET NULL"), index=True)
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    cases: Mapped[list["TestCase"]] = relationship(back_populates="test_set", order_by="TestCase.id",
+                                                   cascade="all, delete-orphan", passive_deletes=True)
+    collection: Mapped[Collection | None] = relationship()
+
+
+class TestCase(Base):
+    """One question and its GOLD: the quotes in a document that answer it.
+
+    The gold is kept as places in the document's full text (`spans`, JSON [[start, end], ...]),
+    found from the quotes when the case is saved. The full text never changes, so the gold
+    still holds after the index is cut another way: a passage is right when it covers a gold
+    place, whatever its chunk id. `unanswerable` cases have no gold: the right result is to
+    say the documents don't say. `status` is "kept" or "draft" (generated, not yet reviewed).
+    """
+    __tablename__ = "test_cases"
+    __test__ = False  # not a pytest test class, despite the name
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    test_set_id: Mapped[int] = mapped_column(ForeignKey("test_sets.id", ondelete="CASCADE"), index=True)
+    question: Mapped[str] = mapped_column(String(1000))
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    quotes: Mapped[str] = mapped_column(Text, default="")          # one per line
+    spans: Mapped[str] = mapped_column(Text, default="[]")
+    expected: Mapped[str] = mapped_column(Text, default="")        # what a right answer says (for the judge)
+    unanswerable: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    source: Mapped[str] = mapped_column(String(10), default="written", server_default="written")
+    status: Mapped[str] = mapped_column(String(10), default="kept", server_default="kept")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    test_set: Mapped[TestSet] = relationship(back_populates="cases")
+    document: Mapped[Document | None] = relationship()
+
+
+class EvalRun(Base):
+    """One run of a test set with one set of search settings.
+
+    `kind` "retrieval": only the search, scored with hit rate, recall@k, MRR and nDCG@k (free
+    with the practice embedder). "answer": the whole chain, Claude answering and a judge
+    checking, scored for citations, groundedness, abstaining and correctness. The index's
+    name and settings are copied, so the run still says what it measured after the index goes.
+    `metrics` is JSON: {"hit": 0.8, ...}.
+    """
+    __tablename__ = "eval_runs"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    test_set_id: Mapped[int] = mapped_column(ForeignKey("test_sets.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    chunk_set_id: Mapped[int | None] = mapped_column(ForeignKey("chunk_sets.id", ondelete="SET NULL"), index=True)
+    index_name: Mapped[str] = mapped_column(String(80), default="")
+    index_how: Mapped[str] = mapped_column(String(160), default="")
+    mode: Mapped[str] = mapped_column(String(10), default="hybrid")
+    k: Mapped[int] = mapped_column(Integer, default=5)
+    rerank: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    model: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    practice: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    status: Mapped[str] = mapped_column(String(10), default="running")   # running, done, failed
+    error: Mapped[str | None] = mapped_column(Text)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    done: Mapped[int] = mapped_column(Integer, default=0)
+    metrics: Mapped[str] = mapped_column(Text, default="{}")
+    estimate_micros: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micros: Mapped[int] = mapped_column(Integer, default=0)
+    sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)   # the last sign of life
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    test_set: Mapped[TestSet] = relationship()
+    results: Mapped[list["EvalResult"]] = relationship(order_by="EvalResult.n", cascade="all, delete-orphan",
+                                                       passive_deletes=True)
+
+
+class EvalResult(Base):
+    """What one test case got in one run. The question and the passages found are copied (JSON),
+    so the drill-down still works after the case or the index changes."""
+    __tablename__ = "eval_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("eval_runs.id", ondelete="CASCADE"), index=True)
+    case_id: Mapped[int | None] = mapped_column(ForeignKey("test_cases.id", ondelete="SET NULL"), index=True)
+    n: Mapped[int] = mapped_column(Integer)
+    question: Mapped[str] = mapped_column(Text)
+    unanswerable: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    golds: Mapped[int] = mapped_column(Integer, default=0)        # gold places
+    weak: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # [{document_id, title, page, heading, start, end, golds, text}]; an answer run keeps
+    # {"hits": [...], "claims": [{n, text, cited, supported}]} (evals.result_parts reads both).
+    hits: Mapped[str] = mapped_column(Text, default="[]")
+    first_rank: Mapped[int | None] = mapped_column(Integer)       # the first passage that holds a gold place
+    recall: Mapped[float | None] = mapped_column(Float)
+    rr: Mapped[float | None] = mapped_column(Float)               # 1 / first_rank
+    ndcg: Mapped[float | None] = mapped_column(Float)
+    # Answer runs only:
+    answer: Mapped[str | None] = mapped_column(Text)
+    abstained: Mapped[bool | None] = mapped_column(Boolean)
+    citations: Mapped[str] = mapped_column(Text, default="[]")    # [{n, document_id, start, end, text, right}]
+    cited_right: Mapped[bool | None] = mapped_column(Boolean)
+    grounded: Mapped[float | None] = mapped_column(Float)
+    abstain_right: Mapped[bool | None] = mapped_column(Boolean)
+    correct: Mapped[int | None] = mapped_column(Integer)          # the judge: 0, 1 or 2
+    note: Mapped[str] = mapped_column(Text, default="")
+    cost_micros: Mapped[int] = mapped_column(Integer, default=0)
+    took_ms: Mapped[int] = mapped_column(Integer, default=0)

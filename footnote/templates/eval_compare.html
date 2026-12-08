@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_icons.html" import icon %}
+{% block title %}Compare Runs - Lab - {{ APP_NAME }}{% endblock %}
+{% macro run_choices(name, title, chosen) %}
+  <label class="field">
+    <span class="field-label">{{ title }}</span>
+    <select name="{{ name }}">
+      {% for run in done %}<option value="{{ run.id }}"{% if chosen and run.id == chosen.id %} selected{% endif %}>{{ run.test_set.name }} · {{ label(run) }} · {{ run.created_at|short_day }}</option>{% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+{% macro run_card(letter, run) %}
+  <div class="card catalog-card compare-run">
+    <p class="compare-run-head"><span class="series-key series-{{ letter|lower }}" aria-hidden="true"></span> <strong>Run {{ letter }}</strong>
+      {% if run.sample %}<span class="pill pill-sample" title="Made for the demo">Sample</span>{% endif %}</p>
+    <p><a href="{{ url_for('evals.show_run', run_id=run.id) }}">{{ run.test_set.name }}</a>, {{ run.created_at|when }}</p>
+    <p class="muted small">{{ kinds[run.kind] }} · {{ label(run) }} · {{ 'free' if not run.cost_micros else dollars(run.cost_micros) }}</p>
+  </div>
+{% endmacro %}
+{% block content %}
+  {{ page_head('Lab') }}
+  {% include "_lab_tabs.html" %}
+  {% if done|length < 2 %}
+    <div class="card catalog-card">
+      <h2>Nothing to Compare Yet</h2>
+      <p class="muted">Compare needs two finished runs. Run a test set twice with different settings, like words search and hybrid search. <a href="{{ url_for('evals.sets') }}">Go to the test sets</a>.</p>
+    </div>
+  {% else %}
+    <form class="card catalog-card eval-compare-form" method="get" action="{{ url_for('evals.compare') }}">
+      <div class="field-row">
+        {{ run_choices('a', 'Run A', a) }}
+        {{ run_choices('b', 'Run B', b) }}
+      </div>
+      <div class="form-actions"><button class="button" type="submit">{{ icon('compare') }} Compare</button></div>
+    </form>
+    {% if problem %}<p class="field-error">{{ problem }}</p>{% endif %}
+  {% endif %}
+
+  {% if a and b %}
+    <div class="compare-runs">{{ run_card('A', a) }}{{ run_card('B', b) }}</div>
+    {% if a.test_set_id != b.test_set_id %}<p class="muted small">These runs used different test sets, so their scores measure different questions.</p>{% endif %}
+
+    <figure class="card catalog-card run-chart">
+      <figcaption>
+        <h2>Scores</h2>
+        <ul class="chart-legend">
+          <li><span class="series-key series-a" aria-hidden="true"></span> Run A: {{ label(a) }}</li>
+          <li><span class="series-key series-b" aria-hidden="true"></span> Run B: {{ label(b) }}</li>
+        </ul>
+      </figcaption>
+      <div class="chart-rows">
+        {% for name, pair in bars %}
+          <div class="chart-row">
+            <span class="chart-name">{{ name }}</span>
+            <div class="chart-bars">
+              {% for letter, value, width, square, words in pair %}
+                <div class="chart-bar">
+                  <span class="chart-letter">{{ letter }}</span>
+                  <svg class="chart-track" width="100%" height="14" role="img" aria-label="Run {{ letter }}, {{ name }}: {{ words }}">
+                    <title>Run {{ letter }}, {{ name }}: {{ words }}</title>
+                    <rect class="chart-hit" x="0" y="0" width="100%" height="14"></rect>
+                    {% if width > 0 %}
+                      <rect class="bar bar-{{ letter|lower }}" x="0" y="0" width="{{ width }}%" height="14" rx="4"></rect>
+                      <rect class="bar bar-{{ letter|lower }}" x="0" y="0" width="{{ square }}%" height="14"></rect>
+                    {% endif %}
+                    <line class="chart-base" x1="0.5" x2="0.5" y1="0" y2="14"></line>
+                  </svg>
+                  <span class="chart-value">{{ words }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="muted small chart-scale">Every score runs from 0 (none) to 100% or 1.00 (all). Longer is better.</p>
+    </figure>
+
+    <h2 class="section-title">The Scores as a Table</h2>
+    <div class="table-wrap card">
+      <table class="table compare-table">
+        <thead><tr><th>Score</th><th>What it measures</th><th class="num">A</th><th class="num">B</th><th class="num">Change</th></tr></thead>
+        <tbody>
+          {% for key, name, note, va, vb, diff in rows %}
+            <tr>
+              <td><strong>{{ name }}</strong></td>
+              <td class="muted">{{ note }}</td>
+              <td class="num">{{ show(key, va) }}</td>
+              <td class="num">{{ show(key, vb) }}</td>
+              <td class="num">{{ change(key, diff) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if cases %}
+      <h2 class="section-title">Each Question</h2>
+      <div class="table-wrap card">
+        <table class="table compare-cases">
+          <thead><tr><th>Question</th><th>A</th><th>B</th><th>Change</th></tr></thead>
+          <tbody>
+            {% for result, words_a, words_b, how in cases %}
+              <tr>
+                <td>{{ result.question }}{% if result.unanswerable %} <span class="pill pill-warn">Unanswerable</span>{% endif %}</td>
+                <td>{{ words_a }}</td>
+                <td>{{ words_b }}</td>
+                <td>{% if how == 'better' %}<span class="pill pill-ok">{{ icon('check', 14) }} Better</span>{% elif how == 'worse' %}<span class="pill pill-danger">{{ icon('x', 14) }} Worse</span>{% else %}<span class="muted">Same</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

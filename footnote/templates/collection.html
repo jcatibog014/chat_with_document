@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, csrf, empty %}
+{% from "_icons.html" import icon %}
+{% from "_doc_card.html" import doc_card %}
+{% from "_chat_row.html" import chat_row %}
+{% block title %}{{ collection.name }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head(collection.name, back=url_for('collections.index'), back_label='Collections') %}
+    <form method="post" action="{{ url_for('collections.delete', collection_id=collection.id) }}" data-confirm="Delete the collection {{ collection.name }}? Its documents stay in your library.">
+      {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
+    </form>
+    <a class="button button-quiet" href="{{ url_for('collections.edit', collection_id=collection.id) }}">{{ icon('pencil') }} Edit</a>
+    {% if collection.documents %}<a class="button" href="{{ url_for('chats.new', collection=collection.id) }}">{{ icon('chat') }} Ask about it</a>{% endif %}
+  {% endcall %}
+  <p class="chat-scope">
+    {{ icon('collection', 16) }}
+    <span>{{ plural(collection.documents|length, 'document') }}{% if collection.note %} · {{ collection.note }}{% endif %}</span>
+    {% if collection.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+  </p>
+  {% if collection.documents %}
+    <ul class="doc-grid">
+      {% for document in collection.documents %}{{ doc_card(document) }}{% endfor %}
+    </ul>
+  {% else %}
+    {% call empty('An Empty Collection', 'Choose the documents that belong in it.') %}
+      <a class="button" href="{{ url_for('collections.edit', collection_id=collection.id) }}">{{ icon('pencil') }} Choose documents</a>
+    {% endcall %}
+  {% endif %}
+  {% if chats %}
+    <h2 class="section-title">Chats About It</h2>
+    <ul class="chat-list">{% for chat in chats %}{{ chat_row(chat, chat.messages|selectattr('role', 'equalto', 'user')|list|length) }}{% endfor %}</ul>
+  {% endif %}
+  <p class="muted small collection-more"><a href="{{ url_for('search.index', doc='c' ~ collection.id) }}">Find passages in this collection</a></p>
+{% endblock %}

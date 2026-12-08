@@ -2,7 +2,7 @@
 import pytest
 
 from footnote import answers, db, demo_samples
-from footnote.models import Chat, Document
+from footnote.models import Chat, Document, EvalRun, TestSet
 
 from .conftest import text, words
 
@@ -32,8 +32,10 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/documents/new", "/search", "/chats",
-                                 "/chats/new", "/settings/account", "/settings/usage"])
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/library/collections",
+                                 "/library/collections/new", "/documents/new", "/search", "/chats",
+                                 "/chats/new", "/lab/compare", "/lab/indexes", "/lab/sets", "/lab/runs",
+                                 "/lab/runs/compare", "/settings/account", "/settings/usage"])
 def test_every_demo_page_shows_an_example(demo, url):
     client, _ = demo
     response = client.get(url)
@@ -125,3 +127,86 @@ def test_the_demo_has_sample_chats_with_every_sentence_cited(app, demo):
     assert "Searched for: Can I carry the unused ones over?" in page
     assert "The documents don't say" in words(client.get(f"/chats/{chats[2].id}"))
 
+
+
+def test_the_demo_has_sample_collections_and_a_chat_about_one(app, demo):
+    from footnote.models import Collection
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        found = {c.name: c for c in s.query(Collection).filter_by(user_id=user_id)}
+        assert set(found) == {name for name, _, _, _ in demo_samples.COLLECTIONS}
+        assert all(c.sample for c in found.values())
+        support = found["Customer Support"]
+        assert {d.title for d in support.documents} == {"SB-5 Home Battery User Manual", "Sinag Solar Customer FAQ"}
+        chat = s.query(Chat).filter_by(user_id=user_id, collection_id=support.id).one()
+        support_id, chat_id = support.id, chat.id
+    page = words(client.get("/library/collections"))
+    assert "Customer Support" in page and "HR and Policies" in page and "Sample" in page
+    assert "What does a red light on the battery mean?" in words(client.get(f"/library/collections/{support_id}"))
+    assert "Searches the collection Customer Support" in words(client.get(f"/chats/{chat_id}"))
+
+
+def test_a_sample_citation_opens_at_its_words(app, demo):
+    client, user_id = demo
+    with app.app_context():
+        chat = db.session().query(Chat).filter_by(user_id=user_id).order_by(Chat.id).first()
+        answer = answers.turns(chat)[0][1]
+        chat_id, answer_id, cited = chat.id, answer.id, answer.citations[0].cited_text
+    html = text(client.get(f"/chats/{chat_id}/answers/{answer_id}/sources/1"))
+    assert '<mark class="cited">' in html and " ".join(cited.split())[:40] in " ".join(html.split())
+    assert "Open the PDF at page" in html
+
+
+def test_the_lab_opens_with_an_example_comparison(app, demo):
+    client, _ = demo
+    page = words(client.get("/lab/compare"))
+    assert "Example" in page and demo_samples.LAB_QUESTION in page
+    assert "Small windows" in page and "A and B share" in page and "A and C share" in page
+    assert "Sinag Solar Customer FAQ" in page
+    indexes = words(client.get("/lab/indexes"))
+    assert "Small windows" in indexes and "Sample" in indexes and "Main" in indexes
+
+
+def test_the_demo_has_a_sample_test_set_with_runs_to_compare(app, demo):
+    client, user_id = demo
+    with app.app_context():
+        s = db.session()
+        test_set = s.query(TestSet).filter_by(user_id=user_id).one()
+        runs = s.query(EvalRun).filter_by(user_id=user_id).order_by(EvalRun.created_at).all()
+        assert test_set.sample and test_set.name == demo_samples.TEST_SET
+        kept = [case for case in test_set.cases if case.status == "kept"]
+        assert len(kept) == len(demo_samples.TEST_CASES)
+        assert all(case.spans != "[]" for case in kept if not case.unanswerable)   # every gold quote was found
+        assert [(run.kind, run.mode, run.status, run.sample) for run in runs] == [
+            ("answer", "hybrid", "done", True), ("retrieval", "keyword", "done", True),
+            ("retrieval", "hybrid", "done", True)]
+        ids = [run.id for run in runs]
+    page = words(client.get(f"/lab/sets/{test_set.id}"))
+    assert "Check These Questions" in page and "How should I clean my solar panels" in page
+    assert "Unanswerable" in page and "Sample" in page
+    run = words(client.get(f"/lab/runs/{ids[0]}"))
+    assert "Right citations" in run and "Practice answers and judge" in run
+    assert "What the Judge Checked" in words(client.get(f"/lab/runs/{ids[0]}/cases/1"))
+    compare = words(client.get("/lab/runs/compare"))
+    assert "Words · top 5" in compare and "Hybrid · top 5" in compare and "Better" in compare
+
+
+def test_the_demo_has_a_shared_sample_chat_and_exports(app, demo):
+    from urllib.parse import urlsplit
+
+    from footnote import sharing
+    client, user_id = demo
+    with app.app_context():
+        shared = db.session().query(Chat).filter(Chat.user_id == user_id, Chat.share_nonce.isnot(None)).all()
+        assert [chat.title for chat in shared] == ["How many vacation days do I get?"]
+        with app.test_request_context():
+            link = sharing.link(shared[0])
+        chat_id = shared[0].id
+    assert "Shared" in words(client.get("/chats"))
+    page = words(client.get(f"/chats/{chat_id}"))
+    assert "Read-only link" in page and "Stop sharing" in page
+    public = words(app.test_client().get(urlsplit(link).path))
+    assert "How many vacation days do I get?" in public and "Sample" in public and "Sources" in public
+    assert client.get(f"/chats/{chat_id}/export.docx").status_code == 200
+    assert "Print or save as PDF" in text(client.get(f"/chats/{chat_id}/print"))

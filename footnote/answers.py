@@ -168,8 +168,22 @@ def practice_rewrite(question, last_question):
 # ---------- Answering ----------
 
 def documents_of(chat):
-    """The document ids a chat searches (None: all of them)."""
-    return [document.id for document in chat.documents] if chat.scope == "chosen" else None
+    """The document ids a chat searches (None: all of them). A collection's are read now, so a
+    document added to the collection is searched from the next question on."""
+    if chat.scope == "chosen":
+        return [document.id for document in chat.documents]
+    if chat.scope == "collection":
+        return [document.id for document in chat.collection.documents] if chat.collection else []
+    return None
+
+
+def nothing_to_search(chat):
+    """Why a chat has no documents left to search (its words for the page)."""
+    if chat.scope == "collection":
+        if chat.collection is None:
+            return "The collection this chat searched was deleted. Start a new chat."
+        return f"The collection {chat.collection.name} has no documents. Add some to it, then ask again."
+    return "The documents this chat searched were deleted. Start a new chat."
 
 
 def save(s, commit):
@@ -207,12 +221,17 @@ def run(s, app, user, answer, client=None, commit=True):
     if query != question.text:
         yield "query", query
 
+    searched = documents_of(chat)
+    if searched == []:
+        answer.cost_micros = cost
+        yield fail(nothing_to_search(chat))
+        return
     yield "status", "Searching your documents"
     main = indexing.main_set(s, app, user)
     answer.chunk_set_id = main.id
     try:
         found = retrieval.search(s, app, user, main, query, answer.mode, answer.k, answer.rerank,
-                                 documents_of(chat), moment)
+                                 searched, moment)
     except retrieval.SearchProblem as problem:
         answer.cost_micros = cost
         yield fail(str(problem))
@@ -284,28 +303,34 @@ def run(s, app, user, answer, client=None, commit=True):
     yield "done", None
 
 
-def keep_citations(answer, written, hits, places, documents):
-    """Each citation of the answer, as a Citation row: the passage's number in this answer,
-    where it sits in the answer's text, and the cited sentences' place in the document."""
-    number, at = {}, 0
-    for block in written.blocks:
+def cited_places(written, places):
+    """Each citation of a written answer: (block number, the block's start and end in the answer's
+    text, the search result's index, the cited sentences' start and end in the document)."""
+    at = 0
+    for b, block in enumerate(written.blocks):
         start, at = at, at + len(block["text"])
         for found in block["citations"]:
             i = found["search_result_index"]
-            if not 0 <= i < len(hits):
+            if not 0 <= i < len(places):
                 continue
             spans = places[i]
             first, last = max(0, found["start_block_index"]), min(len(spans), found["end_block_index"])
-            if first >= last:
-                continue
-            chunk = hits[i].chunk
-            document = documents[chunk.document_id]
-            start_char, end_char = spans[first][0], spans[last - 1][1]
-            answer.citations.append(Citation(
-                n=number.setdefault(i, len(number) + 1), document_id=document.id, chunk_id=chunk.id,
-                page=page_at(document, start_char), heading=chunk.heading, answer_start=start, answer_end=at,
-                start_char=start_char, end_char=end_char,
-                cited_text=document.text[start_char:end_char][:5000]))
+            if first < last:
+                yield b, start, at, i, spans[first][0], spans[last - 1][1]
+
+
+def keep_citations(answer, written, hits, places, documents):
+    """Each citation of the answer, as a Citation row: the passage's number in this answer,
+    where it sits in the answer's text, and the cited sentences' place in the document."""
+    number = {}
+    for _, start, end, i, start_char, end_char in cited_places(written, places):
+        chunk = hits[i].chunk
+        document = documents[chunk.document_id]
+        answer.citations.append(Citation(
+            n=number.setdefault(i, len(number) + 1), document_id=document.id, chunk_id=chunk.id,
+            page=page_at(document, start_char), heading=chunk.heading, answer_start=start, answer_end=end,
+            start_char=start_char, end_char=end_char,
+            cited_text=document.text[start_char:end_char][:5000]))
     # The text is saved stripped: keep the places inside it.
     lead = len(written.text) - len(written.text.lstrip())
     for citation in answer.citations:

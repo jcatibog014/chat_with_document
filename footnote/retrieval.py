@@ -261,7 +261,8 @@ def search(s, app, user, chunk_set, query, mode="hybrid", k=DEFAULT_K, rerank=Fa
         clock = now
 
     data = index_data(s, app, chunk_set)
-    allowed = np.ones(data.size, bool) if not document_ids else np.isin(data.doc_ids, list(document_ids))
+    # None: every document. An empty list: none (a chat whose documents were all deleted).
+    allowed = np.ones(data.size, bool) if document_ids is None else np.isin(data.doc_ids, list(document_ids))
     lap("load")
 
     embedder = None

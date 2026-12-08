@@ -184,12 +184,14 @@ Rules for every stage:
 - [x] Stage 2: Documents + Try Demo (PR #2)
 - [x] Stage 3: Chunking & Embeddings (PR #3)
 - [x] Stage 4: Retrieval + Find Passages (PR #4)
-- [x] Stage 5: Chat with Citations
-- [ ] Stage 6: Source Viewer + Collections
-- [ ] Stage 7: Retrieval Lab
-- [ ] Stage 8: Evaluation Suite
-- [ ] Stage 9: Sharing & Export
-- [ ] Stage 10: Go-live prep
+- [x] Stage 5: Chat with Citations (PR #5)
+- [x] Stage 6: Source Viewer + Collections
+- [x] Stage 7: Retrieval Lab
+- [x] Stage 8: Evaluation Suite
+- [x] Stage 9: Sharing & Export
+- [x] Stage 10: Go-live prep
+
+Stages 6 to 10 came in one pull request (the owner's choice), with one commit per stage.
 
 ## Where the Build Differs
 
@@ -224,3 +226,15 @@ From the plan approved on 2026-12-03:
 - **Sample chats** run the real `answers.run` (rewrite, search, citations) with a scripted `FakeClaude(answers=...)`: each sample sentence names the words it cites, and the real code finds them in the passages found. `Message.sample` marks those answers "Sample answer, written for the demo", so a live question asked in a sample chat isn't labelled as a sample.
 - **The model and the chat effort** (low, medium, high; default medium) are the admin's, in Settings > Plan and Usage. Sources link to the document page at the cited page; stage 6's source viewer will mark the words.
 - **The upload box** is the whole drop area: with JavaScript it takes dropped files and lists the chosen names; without it, the browser's own file button shows.
+- **The source viewer (stage 6)** finds the cited words by their character places in the document's full text, not by passage, so it still works after the index is cut again. It opens the document at those words (`#cited`), marks them, and shows the passage's scores ("Why This Passage"); a PDF also gets "Open the PDF at page N". The thumbs (feedback) are saved but not used by the Evaluation Suite: it measures against test sets only.
+- **Collections** are many-to-many (`collections`, `collection_documents`). A chat about a collection reads the collection's documents at each question, so a document added later is searched too; if the collection is deleted, the chat says so. Find Passages, the Lab and test sets can be limited to a collection.
+- **The Lab (stage 7)** compares up to 3 columns. Indexes cut differently can't share passage ids, so two hits are "the same" when they are in the same document and overlap by at least half of the shorter (`lab.same_place`); the gold rule of stage 8 is the same. Lab indexes: 3 per account (the demo 2: "Small windows" comes ready). Every new document joins every index.
+- **Gold (stage 8)** is kept as quotes plus their character places (`test_cases.spans`), found when the case is saved; a quote that isn't in the document is refused. Generated questions are drafts until kept; a quote Claude didn't copy exactly is dropped, not kept as a wrong gold.
+- **nDCG** gives each passage a gain of the golds it covers that no passage above covered, divided by log2(rank + 1); the ideal is one new gold at each of the first ranks, and the score is capped at 1 (so one passage holding two golds is perfect).
+- **Answer runs** don't use the chat's history or rewrite: each question is asked alone. The judge is called only when there is an answer; a weak search or an abstained answer is graded by rule (2 points for an unanswerable question, 0 otherwise). Practice mode judges by shared words (60% of a claim's words in its cited words = supported).
+- **Run limits:** 3 answer runs and 30 search runs a day per account (the admin isn't held, only by the money cap), one run at a time, the newest 40 runs kept. The demo can't start a run that pays Claude. A run's thread that stops for 10 minutes is marked failed.
+- **The run comparison chart** is grouped horizontal bars drawn as inline SVG (no chart library, no inline style or script: the CSP forbids them). Its two colours were checked with the dataviz validator for light and dark (#2f6fb0 / #c0862a, #5598d8 / #c98d2c); each bar also has its letter, a hover title and a table view.
+- **The Admin overview** replaces Swak's Quality Lab: today's spending by service and kind of work, the last 7 days, answers this week, the latest failures (time and error only, never the question) and the latest test runs.
+- **PDF export (stage 9)** is a print page ("Print or save as PDF"), not a PDF file made on the server: no PDF library is needed and the browser's PDF keeps the page's look. Markdown and Word are files.
+- **Share links** sign the chat's id and a random nonce (`tokens.py`, from Swak, purpose "share"). Stopping clears the nonce; sharing again makes a new one, so a stopped link never comes back. The shared page sends `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+- **Going live (stage 10):** `render.yaml` runs `upgrade-db`, then gunicorn with one gthread worker and 8 threads (streams and background work share one process). `docs/DEPLOY.md` has the steps.

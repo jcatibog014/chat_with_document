@@ -26,11 +26,13 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 | 3 | Chunking and embeddings | Yes |
 | 4 | Retrieval and Find Passages | Yes |
 | 5 | Chat with citations | Yes |
-| 6 | Source viewer and collections | |
-| 7 | Retrieval Lab | |
-| 8 | Evaluation Suite | |
-| 9 | Sharing and export | |
-| 10 | Going live | |
+| 6 | Source viewer and collections | Yes |
+| 7 | Retrieval Lab | Yes |
+| 8 | Evaluation Suite | Yes |
+| 9 | Sharing and export | Yes |
+| 10 | Going live | Yes |
+
+To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Pictures
 
@@ -41,6 +43,10 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 **A chat.** Ask a question about your documents. Each sentence of the answer has a tag, like **1**, for the passage it came from. Under the answer, the Sources show the exact words that were cited. The demo comes with three sample chats.
 
 ![A chat with cited sources](docs/screenshots/chat.png)
+
+**The source viewer.** Click a tag and the document opens at the cited words, marked. The side card shows the words, why the search found that passage (its scores), and for a PDF a link to open the original at that page.
+
+![A citation opened in its document](docs/screenshots/source.png)
 
 **When the documents don't say.** If no passage is close to the question, Footnote does not guess. It says "The documents don't say." and shows the closest passages, with their scores. Claude is not asked, so it costs nothing.
 
@@ -57,6 +63,10 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 **Library.** Your documents, as cards in a card catalogue. The demo comes with four sample documents.
 
 ![The Library](docs/screenshots/library.png)
+
+**Collections.** Put documents that belong together in a collection, like "HR and Policies". A chat, a search or a test set can then look in that collection only. A document can be in many collections.
+
+![Collections](docs/screenshots/collections.png)
 
 **A document.** The text, page by page, as Footnote reads it. A PDF opens in the browser; other files download as they were.
 
@@ -78,6 +88,42 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 ![Find Passages, reranked](docs/screenshots/find-passages-reranked.png)
 
+**The Lab: compare.** Search the same question up to three ways side by side: another index, another search mode, more passages, reranking on or off. Passages found by more than one column are marked, and the top line says how much the columns agree.
+
+![The Retrieval Lab](docs/screenshots/lab-compare.png)
+
+**The Lab: indexes.** Build another index, cut another way (for example small fixed windows), to compare with the main one. The main index doesn't change.
+
+![The Lab's indexes](docs/screenshots/lab-indexes.png)
+
+**A test set.** Questions whose answers you know, each with the exact words in a document that answer it (the "gold"). Some questions can't be answered on purpose. Claude can write questions for you from random passages: you check each one before it counts.
+
+![A test set](docs/screenshots/test-set.png)
+
+**Runs.** Every time a test set was run, with its settings and main scores.
+
+![The list of runs](docs/screenshots/eval-runs.png)
+
+**A run.** The scores, then each question. This one ran the whole chain: search, a practice answer, and a practice judge.
+
+![One run of a test set](docs/screenshots/eval-run.png)
+
+**One question of a run.** The gold quotes, the answer, what the judge checked (each claim, supported or not), and the passages found, with the gold words marked.
+
+![One question of a run](docs/screenshots/eval-case.png)
+
+**Compare two runs.** A chart of the scores, the same scores as a table, and each question: better, worse or the same. Here, hybrid search moves the lightning rule from No. 4 to No. 2.
+
+![Two runs compared](docs/screenshots/eval-compare.png)
+
+**Share and export.** Download a chat as Markdown or Word, print it or save it as a PDF, or make a read-only link.
+
+![Share and Export](docs/screenshots/share.png)
+
+**A shared chat.** Anyone with the link sees the questions, the answers and the cited words. Never the whole documents. Stop sharing, and the link stops working.
+
+![A shared chat](docs/screenshots/shared.png)
+
 **Add a document.** Upload up to 10 files at a time (PDF, Word, Markdown or text), or paste text.
 
 ![Add a document](docs/screenshots/document-new.png)
@@ -88,13 +134,15 @@ Footnote is built in 10 stages. Each stage is one pull request. The plan is in [
 
 ![A chat in dark mode](docs/screenshots/chat-dark.png)
 
+![Two runs compared in dark mode](docs/screenshots/eval-compare-dark.png)
+
 **Settings.** Your account, your preferences, how many questions you have left today, and deleting your account.
 
 ![Settings, Plan and Usage](docs/screenshots/settings.png)
 
 **On a phone.** The menu opens from a button at the top.
 
-<img src="docs/screenshots/phone-library.png" alt="The Library on a phone" width="320"> <img src="docs/screenshots/phone-document.png" alt="A document on a phone" width="320"> <img src="docs/screenshots/phone-find-passages.png" alt="Find Passages on a phone" width="320"> <img src="docs/screenshots/phone-chat.png" alt="A chat on a phone" width="320">
+<img src="docs/screenshots/phone-library.png" alt="The Library on a phone" width="320"> <img src="docs/screenshots/phone-document.png" alt="A document on a phone" width="320"> <img src="docs/screenshots/phone-find-passages.png" alt="Find Passages on a phone" width="320"> <img src="docs/screenshots/phone-chat.png" alt="A chat on a phone" width="320"> <img src="docs/screenshots/phone-eval-compare.png" alt="Two runs compared on a phone" width="320">
 
 ## Documents
 
@@ -145,14 +193,63 @@ This is RAG: find the passages first, then let Claude answer from them.
 
 - **Streaming.** The words appear while Claude writes them. Without JavaScript, the page waits for the whole answer.
 - **Follow-up questions.** "Can I carry the unused ones over?" means nothing alone. So before searching, Claude rewrites it with the chat so far ("carry over unused vacation days"). The page shows the search under the answer.
-- **Thumbs.** Mark an answer helpful or not. Stage 8 will use this.
+- **Thumbs.** Mark an answer helpful or not. It is saved with the answer.
+- **Where it came from.** Each tag opens the source viewer: the document, at the cited words.
+- **One collection.** A new chat can search all documents, the ones you tick, or one collection.
 - **Limits.** Each account can ask 20 questions a day (a demo 5), and every question counts against the site's daily money limit. Each answer shows its time and its cost.
 - **Practice mode.** With no Claude key, Footnote still runs the whole chain. Instead of Claude, the answer quotes the sentences that match the question best, with real citations. It is free.
 - **The model.** The admin chooses the Claude model and how hard it thinks ("effort") in Settings > Plan and Usage. The default is Claude Opus 5.5 at medium effort.
 
+## The Retrieval Lab
+
+The Lab is for trying ways of searching and seeing which is better.
+
+- **Compare** searches one question up to three ways (columns A, B and C), each with its own index, mode, number of passages and reranking. Two indexes cut differently have different passages, so "the same passage" means **the same place**: the same document, overlapping by at least half of the shorter one.
+- **Indexes** builds up to three more indexes (the demo two), with another way of cutting, another size or another embedding model. Every new document goes into every index.
+
+## Evaluations
+
+A test set says what right looks like; a run measures how close the search and the answers come.
+
+Each answerable question keeps its **gold**: the exact words in a document that answer it, saved as their place in the document's text. Because the text never changes, the gold still holds after the index is cut another way. A passage "holds the gold" when it covers at least half of the gold words.
+
+**Search only** runs are free with the practice embedder:
+
+| Score | What it measures |
+|---|---|
+| Hit@k | The share of questions with a passage that holds the gold in the top k |
+| Recall@k | The share of all the gold quotes found in the top k |
+| MRR | 1 ÷ the rank of the first right passage (1 for first, 0.5 for second...), averaged |
+| nDCG@k | Like recall, but a gold found higher counts more: each new gold found at rank r adds 1 ÷ log2(r + 1) |
+| Nothing close | For the questions the documents can't answer: the share where search found nothing close |
+
+**Search and answer** runs also ask Claude to answer, with citations, and a **judge** (Claude again, at low effort, with a fixed answer shape) checks each claim:
+
+| Score | What it measures |
+|---|---|
+| Right citations | Answers that cite a passage holding the gold |
+| Grounded | Claims that their cited words support (the judge decides) |
+| Right to abstain | Unanswerable questions answered "The documents don't say" |
+| Correct | The judge's grade against what a right answer says: 0, 1 or 2 points |
+
+- The page shows what a Claude run will cost **before** it starts. Each account can run 3 of them a day; the demo can't (its sample run shows one).
+- Runs go on in the background, and the page follows them.
+- In practice mode, the answers are practice answers and the judge counts shared words. It shows how it works, for free.
+- Every scoring rule has tests worked out by hand (tests/test_evals.py).
+
+## Sharing and Export
+
+- **Markdown** and **Word**: the questions, the answers with their [1] tags, and each source's cited words.
+- **Print or PDF**: a clean page, ready for the browser's print or "Save as PDF".
+- **A read-only link**: the chat's id and a random code, signed with the site's secret key, so a changed link doesn't work. The page is hidden from search engines. "Stop sharing" makes every old link stop working.
+
+## Admin
+
+The admin sees an **Admin** page: what the site spent today and this week, by kind of work, how many answers were given and how many failed, and the latest failures. It never shows anyone's questions or documents.
+
 ## Try the Demo
 
-Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. There are three sample chats: about vacation days, a battery light, and a question the documents can't answer. Their answers are written for the demo, but the search and the citations are real. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
+Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag Solar**, a made-up solar company. Your library already has its staff handbook (a PDF), a battery manual (a Word file), a customer FAQ and meeting notes. There are three sample chats: about vacation days (shared with a read-only link), a battery light, and a question the documents can't answer. Their answers are written for the demo, but the search and the citations are real. There are two collections, a second index in the Lab, and a test set of 12 questions with three runs to compare. Everything in it is made up and marked **Sample**. The demo is yours alone and is deleted after 24 hours.
 
 ## Accounts
 
@@ -205,6 +302,6 @@ Then ask Claude one question about three sample passages, and see its citations 
 | Claude (Anthropic API) | Writes the answers, with citations |
 | Voyage AI | Embeddings: each passage becomes a vector |
 | NumPy | Works with the vectors |
-| pypdf and python-docx | Read PDF and Word files |
-| pytest | The tests (237 of them). They never use the internet. |
+| pypdf and python-docx | Read PDF and Word files, and write Word exports |
+| pytest | The tests (308 of them). They never use the internet. |
 | Playwright | Takes the pictures for this page |

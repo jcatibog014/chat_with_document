@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_icons.html" import icon %}
+{% from "_why.html" import why_scores %}
+{% block title %}{{ document.title }} - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {% call page_head(document.title, back=url_for('chats.show', chat_id=chat.id, _anchor='answer-' ~ answer.id), back_label=chat.title) %}
+    <a class="button button-quiet" href="{{ url_for('documents.show', document_id=document.id, _anchor=('page-' ~ first_page) if document.has_pages else None) }}">{{ icon('file') }} The whole document</a>
+    {% if has_file and document.kind == 'pdf' %}
+      <a class="button" href="{{ url_for('documents.original', document_id=document.id) }}#page={{ first_page }}" target="_blank" rel="noopener">{{ icon('external') }} Open the PDF at page {{ first_page }}</a>
+    {% endif %}
+  {% endcall %}
+  <p class="chat-scope">
+    {% if n %}<span class="cite">[{{ n }}]</span> <span>Source {{ n }} of the answer to “{{ question.text if question else chat.title }}”</span>
+    {% else %}<span class="result-rank">{{ rank }}</span> <span>Passage No. {{ rank }} found for “{{ answer.search_query or (question.text if question else chat.title) }}”</span>{% endif %}
+    {% if document.sample %}<span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}
+  </p>
+
+  <div class="source-layout">
+    <div class="doc-text">
+      {% for page, blocks in pages %}
+        <article class="sheet" id="page-{{ page.n }}" aria-label="{{ 'Page ' ~ page.n if document.has_pages else 'Text' }}">
+          {% if document.has_pages %}<p class="sheet-number mono">Page {{ page.n }}</p>{% endif %}
+          {% for block in blocks %}
+            {% set attrs %}{% if block.first %} id="cited"{% endif %}{% if block.marked %} data-cited{% endif %}{% endset %}
+            {% if block.kind == 'heading' %}<h2 class="doc-heading doc-heading-{{ block.level }}"{{ attrs }}>{{ block.html }}</h2>
+            {% elif block.kind == 'item' %}<p class="doc-item"{{ attrs }}>{{ block.html }}</p>
+            {% else %}<p class="doc-para"{{ attrs }}>{{ block.html }}</p>{% endif %}
+          {% endfor %}
+        </article>
+      {% endfor %}
+      {% if not pages %}<p class="muted">These words are no longer in the document.</p>{% endif %}
+    </div>
+
+    <aside class="card catalog-card source-side">
+      {% if quotes %}
+        <h2 class="sources-title">Cited Words</h2>
+        {% for quote in quotes %}<blockquote class="source-quote">{{ quote }}</blockquote>{% endfor %}
+      {% endif %}
+      <h2 class="sources-title">Why This Passage</h2>
+      {% if hit %}
+        <p class="small">No. {{ hit.rank }} of {{ answer.hits|length }} passages found{% if hit.heading %}, in <span class="passage-path">{{ hit.heading|replace(' > ', ' › ') }}</span>{% endif %}.</p>
+        {{ why_scores(hit, answer.mode) }}
+      {% else %}
+        <p class="muted small">The search that found it was not saved.</p>
+      {% endif %}
+      <p class="muted small">Searched by {{ {'hybrid': 'meaning and words (hybrid)', 'vector': 'meaning', 'keyword': 'words'}[answer.mode] }}, top {{ answer.k }}{% if answer.rerank %}, reranked{% endif %}.</p>
+    </aside>
+  </div>
+{% endblock %}

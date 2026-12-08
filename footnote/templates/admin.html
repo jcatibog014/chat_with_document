@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}Admin - {{ APP_NAME }}{% endblock %}
+{% block content %}
+  {{ page_head('Admin') }}
+  <ul class="eval-tiles admin-tiles">
+    <li class="eval-tile"><span class="eval-tile-value">{{ dollars(spent) }}</span><span class="eval-tile-name">Spent today</span><span class="eval-tile-note">of the {{ dollars(cap) }} daily limit ({{ share|percent }}); {{ day_change }}</span></li>
+    <li class="eval-tile"><span class="eval-tile-value">{{ answered.done|number }}</span><span class="eval-tile-name">Answers this week</span><span class="eval-tile-note">{{ answered.abstained|number }} said the documents don't say{% if average_seconds is not none %}; {{ average_seconds|seconds }} on average{% endif %}</span></li>
+    <li class="eval-tile"><span class="eval-tile-value">{{ answered.failed|number }}</span><span class="eval-tile-name">Failed answers this week</span><span class="eval-tile-note">{{ answered.practice|number }} answers were practice ones</span></li>
+    <li class="eval-tile"><span class="eval-tile-value">{{ numbers.people|number }}</span><span class="eval-tile-name">Accounts</span><span class="eval-tile-note">and {{ numbers.demos|number }} demo visitors now</span></li>
+  </ul>
+
+  <div class="index-layout admin-layout">
+    <section>
+      <h2 class="section-title">Spent Today</h2>
+      {% if numbers.spend %}
+        <div class="table-wrap card">
+          <table class="table">
+            <thead><tr><th>For</th><th>Service</th><th class="num">Calls</th><th class="num">Cost</th></tr></thead>
+            <tbody>
+              {% for service, kind, count, cost in numbers.spend %}
+                <tr><td>{{ what.get(kind, kind|capitalize) }}</td><td>{{ service|capitalize }}</td><td class="num">{{ count|number }}</td><td class="num">{{ dollars(cost) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Nothing paid for yet today.</p>
+      {% endif %}
+
+      <h2 class="section-title">The Last 7 Days</h2>
+      {% if numbers.days %}
+        <div class="table-wrap card">
+          <table class="table">
+            <thead><tr><th>Day</th><th class="num">Cost</th></tr></thead>
+            <tbody>{% for day, cost in numbers.days %}<tr><td>{{ day|day }}</td><td class="num">{{ dollars(cost) }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Nothing paid for this week.</p>
+      {% endif %}
+    </section>
+
+    <section>
+      <h2 class="section-title">Recent Failures</h2>
+      {% if numbers.failures %}
+        <div class="table-wrap card">
+          <table class="table">
+            <thead><tr><th>When</th><th>What went wrong</th></tr></thead>
+            <tbody>{% for created_at, error in numbers.failures %}<tr><td>{{ created_at|when }}</td><td>{{ error }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No answer has failed.</p>
+      {% endif %}
+
+      <h2 class="section-title">Recent Test Runs</h2>
+      {% if numbers.runs %}
+        <div class="table-wrap card">
+          <table class="table">
+            <thead><tr><th>When</th><th>Test</th><th>Status</th><th class="num">Cost</th></tr></thead>
+            <tbody>
+              {% for run in numbers.runs %}
+                <tr><td>{{ run.created_at|when }}</td><td>{{ kinds[run.kind] }}<br><span class="muted small">{{ label(run) }}</span></td>
+                  <td>{{ run.status|capitalize }}</td><td class="num">{{ 'Free' if not run.cost_micros else dollars(run.cost_micros) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No test has been run.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

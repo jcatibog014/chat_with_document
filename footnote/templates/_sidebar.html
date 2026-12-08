@@ -23,7 +23,7 @@
         {{ link('documents.index', 'Library', 'library', section in ('documents', 'collections')) }}
         {{ link('chats.index', 'Chats', 'chat', section == 'chats') }}
         {{ link('search.index', 'Find Passages', 'passage', section == 'search') }}
-        {{ link('lab.index', 'Lab', 'lab', section == 'lab') }}
+        {{ link('lab.index', 'Lab', 'lab', section in ('lab', 'evals')) }}
         {% if g.user.is_admin %}
         {{ link('admin.index', 'Admin', 'admin', section == 'admin') }}
         {% endif %}

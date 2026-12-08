@@ -15,14 +15,31 @@
       <fieldset class="choice-list">
         <legend class="field-label">Which documents</legend>
         <label class="choice">
-          <input type="radio" name="scope" value="all"{% if form.get('scope') != 'chosen' %} checked{% endif %}>
+          <input type="radio" name="scope" value="all"{% if form.get('scope') not in ('chosen', 'collection') %} checked{% endif %}>
           <span><strong>All documents</strong> <span class="muted">Every document in your library, and ones you add later.</span></span>
         </label>
+        {% if shelf %}
+          <label class="choice">
+            <input type="radio" name="scope" value="collection"{% if form.get('scope') == 'collection' %} checked{% endif %}>
+            <span><strong>One collection</strong> <span class="muted">The documents in it when you ask.</span></span>
+          </label>
+        {% endif %}
         <label class="choice">
           <input type="radio" name="scope" value="chosen"{% if form.get('scope') == 'chosen' %} checked{% endif %}>
           <span><strong>Only the ones I choose</strong> <span class="muted">Tick them below.</span></span>
         </label>
       </fieldset>
+      {% if shelf %}
+        <label class="field{% if errors.collection %} has-error{% endif %}">
+          <span class="field-label">Collection <span class="hint">For “One collection”</span></span>
+          <select name="collection">
+            {% for collection, count in shelf %}
+              <option value="{{ collection.id }}"{% if form.get('collection')|string == collection.id|string %} selected{% endif %}>{{ collection.name }} ({{ plural(count, 'document') }})</option>
+            {% endfor %}
+          </select>
+          {% if errors.collection %}<p class="field-error">{{ errors.collection }}</p>{% endif %}
+        </label>
+      {% endif %}
       <fieldset class="doc-picks{% if errors.documents %} has-error{% endif %}">
         <legend class="field-label">Documents <span class="hint">For “Only the ones I choose”</span></legend>
         <div class="doc-pick-list">

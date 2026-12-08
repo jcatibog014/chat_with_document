@@ -1,0 +1,50 @@
+{#- A chat as a clean page: for a share link (`shared`, read only, for anyone with the link) and
+    for printing or saving as a PDF. Only the questions, the answers and the cited words: never
+    the whole documents. -#}
+{% extends "base.html" %}
+{% from "_icons.html" import logo, icon %}
+{% block title %}{{ chat.title }} - {{ APP_NAME }}{% endblock %}
+{% block head %}{% if shared %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+{% block body_class %}transcript-body{% endblock %}
+{% block layout %}
+  <main id="main" class="transcript-page">
+    <header class="transcript-bar no-print">
+      <span class="logo">{{ logo(30) }} <span>{{ APP_NAME }}</span></span>
+      {% if shared %}
+        <span class="muted small">A chat shared with you. Read only.</span>
+      {% else %}
+        <span class="transcript-actions">
+          <a class="button button-quiet button-small" href="{{ url_for('chats.show', chat_id=chat.id) }}">{{ icon('back', 16) }} Back to the chat</a>
+          <button class="button button-small" type="button" data-print hidden>{{ icon('download', 16) }} Print or save as PDF</button>
+        </span>
+      {% endif %}
+    </header>
+    <article class="transcript sheet">
+      <h1>{{ chat.title }}</h1>
+      <p class="transcript-made muted">{{ made }}{% if chat.sample %} <span class="pill pill-sample" title="Made up for the demo">Sample</span>{% endif %}</p>
+      {% for question, answer in turns %}
+        <section class="transcript-turn">
+          <h2 class="transcript-question">{{ question }}</h2>
+          {% if answer is none %}
+            <p class="muted">Not answered.</p>
+          {% else %}
+            <div class="answer-text">{{ render_answer(answer) }}</div>
+            {% set sources = sources_of(answer) %}
+            {% if sources %}
+              <h3 class="sources-title">Sources</h3>
+              <ol class="sources">
+                {% for source in sources %}
+                  <li class="source" id="source-{{ answer.id }}-{{ source.n }}">
+                    <p class="source-head"><span class="cite">[{{ source.n }}]</span> <span>{{ source_line(source) }}</span></p>
+                    {% for quote in source.quotes[:3] %}<blockquote class="source-quote">{{ quote }}</blockquote>{% endfor %}
+                  </li>
+                {% endfor %}
+              </ol>
+            {% endif %}
+          {% endif %}
+        </section>
+      {% endfor %}
+    </article>
+    <p class="transcript-foot muted small">{{ APP_NAME }}: {{ TAGLINE }}{% if shared %} The documents themselves are not shared, only the words each answer cites.{% endif %}</p>
+  </main>
+{% endblock %}

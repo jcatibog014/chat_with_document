@@ -1,0 +1,26 @@
+{# Why a passage came up: every score it got (a retrieval.Hit or a saved RetrievalHit), for the
+   search mode that found it. Used by Find Passages and the source viewer. #}
+{% macro why_scores(hit, mode) %}
+  <dl class="why-scores">
+    {% if mode != 'keyword' %}
+      <div><dt>Meaning</dt><dd>
+        {% if hit.vector is none %}Not embedded yet
+        {% else %}Cosine <span class="mono">{{ '%.3f'|format(hit.vector) }}</span>{% if hit.vector_rank %}, No. {{ hit.vector_rank }}{% else %}, not in the top 50{% endif %}{% endif %}
+      </dd></div>
+    {% endif %}
+    {% if mode != 'vector' %}
+      <div><dt>Words</dt><dd>
+        {% if hit.keyword is none %}None of the words
+        {% else %}BM25 <span class="mono">{{ '%.2f'|format(hit.keyword) }}</span>, No. {{ hit.keyword_rank }}{% endif %}
+      </dd></div>
+    {% endif %}
+    {% if hit.fused is not none %}<div><dt>Fused</dt><dd>RRF <span class="mono">{{ '%.4f'|format(hit.fused) }}</span></dd></div>{% endif %}
+    {% if hit.rerank is not none %}<div><dt>Reranked</dt><dd><span class="mono">{{ '%.2f'|format(hit.rerank) }}</span>, was No. {{ hit.before_rerank }}</dd></div>{% endif %}
+  </dl>
+  <p class="muted small why-note">
+    {% if mode == 'hybrid' %}Fused score: 1 ÷ (60 + rank) from each list, added up. Being high on both lists counts most.
+    {% elif mode == 'vector' %}Cosine: how closely the passage's vector points the same way as the question's (1 is the same).
+    {% else %}BM25: the question's words in this passage, rare words counting most and short passages a little more.{% endif %}
+    {% if hit.rerank is not none %} The reranker scores from 0 to 1.{% endif %}
+  </p>
+{% endmacro %}

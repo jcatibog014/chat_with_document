@@ -11,6 +11,7 @@
     <div><dt>Words</dt><dd>{{ document.word_count|number }}</dd></div>
     {% if document.source_name %}<div><dt>File</dt><dd class="file-name">{{ document.source_name }}</dd></div>{% endif %}
     <div><dt>Added</dt><dd>{{ document.created_at|when }}</dd></div>
+    {% if in_collections %}<div><dt>Collections</dt><dd>{% for collection in in_collections %}<a href="{{ url_for('collections.show', collection_id=collection.id) }}">{{ collection.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
   </dl>
 
   <div class="doc-text">
