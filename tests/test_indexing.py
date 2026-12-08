@@ -5,9 +5,9 @@ from datetime import timedelta
 
 import pytest
 
-from footnote import db, embeddings, indexing
-from footnote.dates import utcnow
-from footnote.models import Chunk, ChunkSet, Document, UsageEntry
+from page_turner import db, embeddings, indexing
+from page_turner.dates import utcnow
+from page_turner.models import Chunk, ChunkSet, Document, UsageEntry
 
 from .conftest import browser, log_in_as, make_app, make_user, post, text, words
 from .test_embeddings import FakeVoyage

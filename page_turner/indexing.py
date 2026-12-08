@@ -214,7 +214,7 @@ def launch(app, work, *args, inline=False):
     """Run work(app, *args) in a background thread. Tests (RUN_IN_THREAD off) and small jobs for
     the free practice embedder run it straight away, so the next page already shows the result."""
     if app.config.get("RUN_IN_THREAD") and not inline:
-        threading.Thread(target=_guarded, args=(app, work, *args), name=f"footnote-{work.__name__}", daemon=True).start()
+        threading.Thread(target=_guarded, args=(app, work, *args), name=f"page-turner-{work.__name__}", daemon=True).start()
     else:
         _guarded(app, work, *args)
 

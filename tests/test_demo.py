@@ -1,8 +1,8 @@
 """Try Demo: every page a demo visitor can open shows example content, all labelled Sample."""
 import pytest
 
-from footnote import answers, db, demo_samples
-from footnote.models import Chat, Document, EvalRun, TestSet
+from page_turner import answers, db, demo_samples
+from page_turner.models import Chat, Document, EvalRun, TestSet
 
 from .conftest import text, words
 
@@ -66,7 +66,7 @@ def test_the_handbook_sample_cites_by_page(app, demo):
 
 
 def test_the_demo_library_comes_indexed(app, demo):
-    from footnote.models import Chunk, ChunkSet
+    from page_turner.models import Chunk, ChunkSet
     client, user_id = demo
     with app.app_context():
         s = db.session()
@@ -130,7 +130,7 @@ def test_the_demo_has_sample_chats_with_every_sentence_cited(app, demo):
 
 
 def test_the_demo_has_sample_collections_and_a_chat_about_one(app, demo):
-    from footnote.models import Collection
+    from page_turner.models import Collection
     client, user_id = demo
     with app.app_context():
         s = db.session()
@@ -195,7 +195,7 @@ def test_the_demo_has_a_sample_test_set_with_runs_to_compare(app, demo):
 def test_the_demo_has_a_shared_sample_chat_and_exports(app, demo):
     from urllib.parse import urlsplit
 
-    from footnote import sharing
+    from page_turner import sharing
     client, user_id = demo
     with app.app_context():
         shared = db.session().query(Chat).filter(Chat.user_id == user_id, Chat.share_nonce.isnot(None)).all()

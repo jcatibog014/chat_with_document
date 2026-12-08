@@ -2,12 +2,12 @@
 import io
 from pathlib import Path
 
-from footnote import db, documents
-from footnote.models import DocPage, Document, DocumentFile
+from page_turner import db, documents
+from page_turner.models import DocPage, Document, DocumentFile
 
 from .conftest import browser, make_user, post, text, words
 
-SAMPLES = Path(__file__).resolve().parent.parent / "footnote" / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent / "page_turner" / "samples"
 NOTE = ("# Leave Policy\n\nRegular employees earn fifteen days of vacation leave a year. File leave in the app two weeks "
         "before the first day you will be away, and your team lead answers within three working days.\n")
 
@@ -105,7 +105,7 @@ def test_several_files_at_once_and_the_bad_ones_are_named(app, user):
                       ("photo.png", b"\x89PNG"))
     assert response.status_code == 302 and response.location.endswith("/library")
     page = text(client.get("/library"))
-    assert "Added 2 documents." in page and "photo.png: Footnote reads PDF" in page
+    assert "Added 2 documents." in page and "photo.png: Page Turner reads PDF" in page
     assert "Sinag Solar Customer FAQ" in page and "Q3 2026 Planning Meeting Notes" in page
     assert "2 documents of 40" in words(client.get("/library"))
 

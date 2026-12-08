@@ -4,7 +4,7 @@ Start the app first, in its own window (--debug: templates are read fresh, and T
 has no hourly limit), and let it run:
 
     cd C:\Users\USER\Documents\Workspace\chat_with_document
-    .venv\Scripts\flask --app footnote run --debug --port 5018
+    .venv\Scripts\flask --app page_turner run --debug --port 5018
 
 Then, in a second window (Playwright isn't in requirements.txt: borrow another project's):
 
@@ -26,7 +26,7 @@ OUT = Path(__file__).parent / "screenshots"
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 HANDBOOK = "Sinag Solar Staff Handbook"
-# The sample chats (footnote/demo_samples.py CHATS), by their first question.
+# The sample chats (page_turner/demo_samples.py CHATS), by their first question.
 VACATION = "How many vacation days do I get?"
 RED_LIGHT = "What does a red light on the battery mean?"
 DRESS_CODE = "What is the dress code for the Christmas party?"

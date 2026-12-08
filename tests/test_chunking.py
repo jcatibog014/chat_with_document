@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from footnote import chunking, parsing, sentences
+from page_turner import chunking, parsing, sentences
 
-SAMPLES = Path(__file__).resolve().parent.parent / "footnote" / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent / "page_turner" / "samples"
 SAMPLE_NAMES = ["sinag-staff-handbook.pdf", "sb5-home-battery-manual.docx", "q3-planning-notes.md", "customer-faq.md"]
 
 

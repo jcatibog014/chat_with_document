@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from footnote import parsing
-from footnote.parsing import PAGE_JOIN, ParseProblem
+from page_turner import parsing
+from page_turner.parsing import PAGE_JOIN, ParseProblem
 
-SAMPLES = Path(__file__).resolve().parent.parent / "footnote" / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent / "page_turner" / "samples"
 FILLER = ("Every regular employee earns fifteen days of vacation leave a year, added a little each month, "
           "and may carry five of them over.")
 

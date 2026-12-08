@@ -10,8 +10,8 @@ SQLite file in instance/).
 """
 from alembic import context
 
-from footnote import models  # noqa: F401  (puts every table on Base.metadata)
-from footnote.db import Base, database_url, make_engine
+from page_turner import models  # noqa: F401  (puts every table on Base.metadata)
+from page_turner.db import Base, database_url, make_engine
 
 
 def run(connection):
@@ -30,7 +30,7 @@ connection = context.config.attributes.get("connection")
 if connection is not None:
     run(connection)
 else:
-    from footnote import create_app
+    from page_turner import create_app
 
     app = create_app()
     engine = make_engine(database_url(app.config))

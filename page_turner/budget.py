@@ -57,7 +57,7 @@ def left_today(s, app, user, moment):
 def check_cap(s, app, moment, estimate_micros=0):
     """Raise OverBudget if the whole site has spent today's money."""
     if spent_today(s, moment) + estimate_micros > cap_micros(app):
-        raise OverBudget("Footnote has reached today's spending limit. "
+        raise OverBudget("Page Turner has reached today's spending limit. "
                          f"Questions start again tomorrow ({DAY_CHANGE}).")
 
 

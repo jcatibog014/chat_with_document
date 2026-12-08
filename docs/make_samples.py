@@ -1,4 +1,4 @@
-r"""Make the demo's sample files in footnote/samples/ (run once; the results are committed).
+r"""Make the demo's sample files in page_turner/samples/ (run once; the results are committed).
 
 Everything in them is MADE UP: Sinag Solar is not a real company.
 
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SAMPLES = ROOT / "footnote" / "samples"
+SAMPLES = ROOT / "page_turner" / "samples"
 
 
 # ---------- The handbook PDF ----------

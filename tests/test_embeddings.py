@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from footnote import embeddings, pricing
+from page_turner import embeddings, pricing
 
 
 class FakeResult:
@@ -31,7 +31,7 @@ class FakeVoyage:
     def rerank(self, query, documents, model=None, top_k=None, truncation=True):
         """Like voyageai's rerank: results best first, each with the passage's index. It scores
         with the practice reranker, and counts (question words x passages) + the passages' words."""
-        from footnote import reranking
+        from page_turner import reranking
         self.calls.append({"rerank": len(documents), "model": model, "query": query})
         if self.fail:
             raise self.fail
@@ -140,7 +140,7 @@ def test_voyage_prices():
 # ---------- Which embedder ----------
 
 def test_the_default_model(app):
-    from footnote.models import User
+    from page_turner.models import User
     person, demo = User(is_demo=False), User(is_demo=True)
     assert embeddings.default_model(app, person) == embeddings.PRACTICE_MODEL  # no key in tests
     app.config["VOYAGE_API_KEY"] = "key"

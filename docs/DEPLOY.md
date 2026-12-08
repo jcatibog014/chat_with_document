@@ -1,6 +1,6 @@
-# Put Footnote on the Internet
+# Put Page Turner on the Internet
 
-Footnote runs on **Render** (the web server) and **Neon** (the PostgreSQL database). Both have free plans. Claude needs an **Anthropic API key**, and embeddings need a **Voyage AI key**. Both are paid by use, and both are optional: without them, Footnote runs in free practice mode. You need about 30 minutes.
+Page Turner runs on **Render** (the web server) and **Neon** (the PostgreSQL database). Both have free plans. Claude needs an **Anthropic API key**, and embeddings need a **Voyage AI key**. Both are paid by use, and both are optional: without them, Page Turner runs in free practice mode. You need about 30 minutes.
 
 Never paste a password, an API key or a connection string into a chat, an issue or a commit. Keep them only in Render and on your PC.
 
@@ -10,7 +10,7 @@ Never paste a password, an API key or a connection string into a chat, an issue 
 
 1. Go to https://platform.claude.com and log in.
 2. Open **Billing** and add a little credit (for example $5). One answer with Claude Opus 5.5 costs about 2 to 5 cents. An answer test of 12 questions costs about 45 cents (the page shows the cost before it starts).
-3. Open **API keys** and click **Create key**. Name it `footnote`. Copy the key (it starts with `sk-ant-`). You see it only once.
+3. Open **API keys** and click **Create key**. Name it `page-turner`. Copy the key (it starts with `sk-ant-`). You see it only once.
 
 **Voyage AI** (embeddings: turns passages into vectors):
 
@@ -27,11 +27,11 @@ cd C:\Users\USER\Documents\Workspace\chat_with_document
 ```
 
 ```
-.venv\Scripts\flask --app footnote try-voyage
+.venv\Scripts\flask --app page_turner try-voyage
 ```
 
 ```
-.venv\Scripts\flask --app footnote try-claude
+.venv\Scripts\flask --app page_turner try-claude
 ```
 
 You should see the tokens and the cost, and Claude's answer with its citations.
@@ -39,7 +39,7 @@ You should see the tokens and the cost, and Claude's answer with its citations.
 ## Part 2: The Database (Neon)
 
 1. Go to https://neon.tech and log in.
-2. Click **New Project**. Name: `footnote`. Region: **AWS Asia Pacific (Singapore)** (close to Render's Singapore servers).
+2. Click **New Project**. Name: `page-turner`. Region: **AWS Asia Pacific (Singapore)** (close to Render's Singapore servers).
 3. Open **Connection Details**. Choose **Pooled connection**. Copy the connection string. It starts with `postgresql://`.
 
 ## Part 3: The Web Server (Render)
@@ -53,7 +53,7 @@ You should see the tokens and the cost, and Claude's answer with its citations.
    - `VOYAGE_API_KEY`: paste your Voyage key from Part 1 (or leave it empty for the practice embedder).
    - `BASE_URL`: leave empty for now.
 5. Click **Apply**. Render builds the app and makes the tables by itself (`upgrade-db`).
-6. When it says **Live**, copy the site's address (like `https://footnote-xxxx.onrender.com`).
+6. When it says **Live**, copy the site's address (like `https://page-turner-xxxx.onrender.com`).
 7. In Render, open the service, then **Environment**. Set `BASE_URL` to that address. Save. Render restarts the app. (Share links use this address.)
 
 The limits are in **Environment** too:
@@ -77,7 +77,7 @@ $env:DATABASE_URL = "paste Neon's connection string here"
 ```
 
 ```
-.venv\Scripts\flask --app footnote create-owner yourname
+.venv\Scripts\flask --app page_turner create-owner yourname
 ```
 
 It asks for a password (twice), then shows your recovery code: write it down. If you already signed up on the site, the same command makes that account the admin. Then close this PowerShell window, so the connection string isn't kept.

@@ -1,4 +1,4 @@
-# Footnote: Chat with Your Documents (the Plan)
+# Page Turner: Chat with Your Documents (the Plan)
 
 "Every answer, with its source."
 
@@ -11,11 +11,11 @@ What the user chose:
 - **Accounts:** open sign-up with a recovery code, per-user daily limits and a site-wide cost cap; admin via `create-owner`; per-visitor Try Demo.
 - **Extras:** all four groups (Source Viewer, Retrieval Lab, Evaluation Suite, Collections & Sharing).
 - **Look:** "Library card": warm paper page, dark green ink, brass accent, citations shown as small catalogue-card tags.
-- **Name:** Footnote.
+- **Name:** Page Turner.
 - **PRs:** one PR per stage, stopping for the user's review and merge after each. This differs from Swak. Before starting each stage, check `git log origin/main..` so that commits from a merged branch don't get left behind.
 - **Repo:** `github.com/jcatibog014/chat_with_document` (exists, README only). Clone it to `C:\Users\USER\Documents\Workspace\chat_with_document`.
 
-Fixed names: package `footnote`, local port **5018**, `SESSION_COOKIE_NAME="footnote_session"`, Render service `footnote`.
+Fixed names: package `page_turner`, local port **5018**, `SESSION_COOKIE_NAME="page_turner_session"`, Render service `page-turner`.
 
 ## How an Answer Works (the RAG pipeline)
 
@@ -58,7 +58,7 @@ Claude settings:
 
 ## Ported from Swak (reuse, don't rewrite)
 
-| Swak file | Footnote use |
+| Swak file | Page Turner use |
 |---|---|
 | `swak/__init__.py` | app factory, CSP, headers, `/healthz` (port 5018, own cookie) |
 | `swak/auth.py` | sign-up, recovery code, CSRF, `login_required`, `admin_required`, `not_for_demo`, `create-owner` |
@@ -122,7 +122,7 @@ Every foreign key to a parent that is deleted in bulk gets an index that starts 
    - **Try Demo** starts here: demo visitor with fictional sample documents, all labelled Sample. The samples are a staff handbook PDF (made once by `docs/make_samples.py`), a product manual DOCX and a few Markdown notes.
 3. **Chunking & Embeddings:**
    - Chunkers, the `Embedder` interface (Voyage + Practice), chunk sets, a background indexing job with progress, Voyage costs in the ledger and caps.
-   - `flask --app footnote try-voyage`.
+   - `flask --app page_turner try-voyage`.
    - The demo comes pre-indexed with the practice embedder.
 4. **Retrieval + Find Passages:** vector, BM25, hybrid RRF, rerank, score floor. The Find Passages page shows ranked passages with every score. The demo gets sample searches.
 5. **Chat with Citations:**
@@ -154,7 +154,7 @@ Every foreign key to a parent that is deleted in bulk gets an index that starts 
    - Demo samples for both.
 10. **Go-live prep:**
     - `render.yaml` with `upgrade-db` before gunicorn: one gthread worker, which keeps SSE working.
-    - `docs/DEPLOY.md` in simple English: Neon + Render Blueprint `footnote`, `create-owner` from the PC, keys.
+    - `docs/DEPLOY.md` in simple English: Neon + Render Blueprint `page-turner`, `create-owner` from the PC, keys.
     - README with every feature and screenshots (`docs/take_screenshots.py`).
     - The test that every demo page shows an example.
 
@@ -170,7 +170,7 @@ Rules for every stage:
   - BM25/RRF give known rankings
   - citation mapping returns the right chunk and sentences
   - metrics (recall@k, MRR, nDCG) are checked against hand-worked examples
-- Run the app with `flask --app footnote run --port 5018 --debug` and walk through the stage's pages as the demo and as a new user. Check the stream, the citation click → highlight, and the phone width.
+- Run the app with `flask --app page_turner run --port 5018 --debug` and walk through the stage's pages as the demo and as a new user. Check the stream, the citation click → highlight, and the phone width.
 - Real services, as the user's steps (paid, only with their OK):
   - put `VOYAGE_API_KEY` in `.env`, then run `try-voyage`
   - run `ant auth login` or set `ANTHROPIC_API_KEY`, then `try-claude --case handbook` (a few cents)
@@ -238,3 +238,4 @@ From the plan approved on 2026-12-03:
 - **PDF export (stage 9)** is a print page ("Print or save as PDF"), not a PDF file made on the server: no PDF library is needed and the browser's PDF keeps the page's look. Markdown and Word are files.
 - **Share links** sign the chat's id and a random nonce (`tokens.py`, from Swak, purpose "share"). Stopping clears the nonce; sharing again makes a new one, so a stopped link never comes back. The shared page sends `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
 - **Going live (stage 10):** `render.yaml` runs `upgrade-db`, then gunicorn with one gthread worker and 8 threads (streams and background work share one process). `docs/DEPLOY.md` has the steps.
+- **The name (2026-12-08):** the app was renamed from Footnote to Page Turner after stage 10: the package is `page_turner`, the cookie `page_turner_session`, the local database `page_turner.sqlite` and the Render service `page-turner`. The logo (a dagger on a catalogue card) stays until a new one is made.

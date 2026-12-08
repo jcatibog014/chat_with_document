@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from docx import Document as WordDocument
 
-from footnote import db, sharing, tokens
-from footnote.models import Chat
+from page_turner import db, sharing, tokens
+from page_turner.models import Chat
 
 from .conftest import browser, make_user, post, text, words
 from .test_chats import library, only_chat, start  # noqa: F401 (fixtures)

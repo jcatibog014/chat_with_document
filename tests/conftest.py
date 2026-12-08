@@ -4,8 +4,8 @@ import re
 
 import pytest
 
-from footnote import auth, create_app, db, seed
-from footnote.models import User
+from page_turner import auth, create_app, db, seed
+from page_turner.models import User
 
 # Tests use a fresh SQLite file per test. To check everything on PostgreSQL
 # too, set TEST_DATABASE_URL to an EMPTY Neon branch (its tables are dropped
