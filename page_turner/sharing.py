@@ -106,7 +106,7 @@ def filename(chat, extension):
 
 
 def made_line(chat):
-    return f"Asked in Footnote on {day(chat.created_at)}. The answers searched {scope_words(chat)}."
+    return f"Asked in Page Turner on {day(chat.created_at)}. The answers searched {scope_words(chat)}."
 
 
 def markdown(chat):

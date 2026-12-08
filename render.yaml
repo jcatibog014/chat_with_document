@@ -1,9 +1,9 @@
-# Render "Blueprint": tells Render how to build and run Footnote.
+# Render "Blueprint": tells Render how to build and run Page Turner.
 # Render reads this file when you choose New -> Blueprint and pick this repo.
 # The steps are in docs/DEPLOY.md.
 services:
   - type: web
-    name: footnote
+    name: page-turner
     runtime: python
     plan: free
     region: singapore
@@ -13,9 +13,9 @@ services:
     # keep working, and indexing and test runs go in background threads of the same process.
     # Their state is in the database, so any thread can answer the page's questions about them.
     startCommand: >-
-      flask --app footnote upgrade-db &&
+      flask --app page_turner upgrade-db &&
       gunicorn --worker-class gthread --workers 1 --threads 8 --timeout 120
-      --bind 0.0.0.0:$PORT "footnote:create_app()"
+      --bind 0.0.0.0:$PORT "page_turner:create_app()"
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
@@ -26,7 +26,7 @@ services:
       - key: DATABASE_URL
         sync: false           # Neon's connection string: you paste it in Render (docs/DEPLOY.md)
       - key: BASE_URL
-        sync: false           # the site's address, like https://footnote-xxxx.onrender.com (share links use it)
+        sync: false           # the site's address, like https://page-turner-xxxx.onrender.com (share links use it)
       - key: ANTHROPIC_API_KEY
         sync: false           # your Claude API key; without it answers are free practice ones
       - key: VOYAGE_API_KEY

@@ -1,7 +1,7 @@
 """Commands for the owner's computer.
 
-    flask --app footnote try-voyage      one real Voyage call, to see embeddings work
-    flask --app footnote try-claude      one real Claude answer with citations
+    flask --app page_turner try-voyage      one real Voyage call, to see embeddings work
+    flask --app page_turner try-claude      one real Claude answer with citations
 
 `try-claude` asks Claude one question about three short sample passages, sent the
 way a chat sends them (search results, one block per sentence), streams the answer,

@@ -26,7 +26,7 @@ SIGNATURE_LENGTH = 22  # characters of base64: 132 bits, plenty for a link
 
 def _key(purpose):
     secret = current_app.config["SECRET_KEY"].encode()
-    return hmac.new(secret, f"footnote-token:{purpose}".encode(), hashlib.sha256).digest()
+    return hmac.new(secret, f"page-turner-token:{purpose}".encode(), hashlib.sha256).digest()
 
 
 def _sign(purpose, body):

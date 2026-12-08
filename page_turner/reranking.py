@@ -58,7 +58,7 @@ class VoyageReranker:
 
     def __init__(self, api_key, model=DEFAULT_RERANK):
         if model not in pricing.RERANK_MODELS:
-            raise embeddings.EmbedError(f"Footnote doesn't know the Voyage reranker {model}.")
+            raise embeddings.EmbedError(f"Page Turner doesn't know the Voyage reranker {model}.")
         self.model = model
         self.client = embeddings.voyage_client(api_key)
 

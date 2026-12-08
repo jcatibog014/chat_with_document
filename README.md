@@ -1,8 +1,8 @@
-# Footnote
+# Page Turner
 
 *Every answer, with its source.*
 
-Footnote is a website where you chat with your documents. You upload files. You ask a question. Footnote finds the parts of your files that answer it. Claude writes the answer from those parts only, and every sentence shows where it came from.
+Page Turner is a website where you chat with your documents. You upload files. You ask a question. Page Turner finds the parts of your files that answer it. Claude writes the answer from those parts only, and every sentence shows where it came from.
 
 ![The log in page](docs/screenshots/login.png)
 
@@ -17,7 +17,7 @@ Footnote is a website where you chat with your documents. You upload files. You 
 
 ## How Far It Is
 
-Footnote is built in 10 stages. Each stage is one pull request. The plan is in [docs/PLAN.md](docs/PLAN.md).
+Page Turner is built in 10 stages. Each stage is one pull request. The plan is in [docs/PLAN.md](docs/PLAN.md).
 
 | Stage | What it adds | Done |
 |---|---|---|
@@ -48,7 +48,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![A citation opened in its document](docs/screenshots/source.png)
 
-**When the documents don't say.** If no passage is close to the question, Footnote does not guess. It says "The documents don't say." and shows the closest passages, with their scores. Claude is not asked, so it costs nothing.
+**When the documents don't say.** If no passage is close to the question, Page Turner does not guess. It says "The documents don't say." and shows the closest passages, with their scores. Claude is not asked, so it costs nothing.
 
 ![An answer that says the documents don't say](docs/screenshots/chat-abstain.png)
 
@@ -68,7 +68,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![Collections](docs/screenshots/collections.png)
 
-**A document.** The text, page by page, as Footnote reads it. A PDF opens in the browser; other files download as they were.
+**A document.** The text, page by page, as Page Turner reads it. A PDF opens in the browser; other files download as they were.
 
 ![A document](docs/screenshots/document.png)
 
@@ -146,15 +146,15 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Documents
 
-- Footnote reads **PDF**, **Word (.docx)**, **Markdown** and **text** files, up to 5 MB each. You can also paste text.
+- Page Turner reads **PDF**, **Word (.docx)**, **Markdown** and **text** files, up to 5 MB each. You can also paste text.
 - It keeps the **pages** of a PDF, so an answer can say "p. 4". It drops lines that repeat on every page, like "Page 2 of 8".
 - It keeps the **shape**: headings, lists and table rows. Later, passages are cut along the headings.
-- A scanned PDF is a picture, with no text to read. Footnote says so and asks for the Word file or the text.
+- A scanned PDF is a picture, with no text to read. Page Turner says so and asks for the Word file or the text.
 - Each account can keep 40 documents and 400,000 words.
 
 ## Passages and Embeddings
 
-Search can't read a whole library for every question. So Footnote gets ready first:
+Search can't read a whole library for every question. So Page Turner gets ready first:
 
 1. **Cut.** Each document is cut into **passages** of a few hundred tokens (a token is about three quarters of a word). There are three ways:
    - **Paragraphs** (the default): a heading always starts a new passage. Whole paragraphs go together.
@@ -163,7 +163,7 @@ Search can't read a whole library for every question. So Footnote gets ready fir
 2. **Embed.** Each passage becomes a **vector**: a list of numbers that stands for its meaning. The document's title and headings go in front of the passage first, so "15 days a year" still says what it is about.
 3. **Search.** A question becomes a vector too. The passages with the closest vectors are the closest in meaning (see Finding Passages below).
 
-Footnote embeds with **Voyage AI** (`voyage-4`, 1,024 numbers a vector) when the site has a key. Without a key, it uses its own **practice embedder** (256 numbers). The practice embedder is free and works offline. It matches words and parts of words, but not meaning. The demo always uses it.
+Page Turner embeds with **Voyage AI** (`voyage-4`, 1,024 numbers a vector) when the site has a key. Without a key, it uses its own **practice embedder** (256 numbers). The practice embedder is free and works offline. It matches words and parts of words, but not meaning. The demo always uses it.
 
 Embedding runs in the background, with a progress bar. It counts against the site's daily money limit. If the limit stops it, the rest waits for the next day.
 
@@ -186,10 +186,10 @@ Embedding runs in the background, with a progress bar. It counts against the sit
 
 This is RAG: find the passages first, then let Claude answer from them.
 
-1. **Search.** Footnote searches your documents for the question (Hybrid, the best 5 passages, unless you change the Search settings).
+1. **Search.** Page Turner searches your documents for the question (Hybrid, the best 5 passages, unless you change the Search settings).
 2. **Too far?** If even the best passage is a weak match, the answer is "The documents don't say." Claude is not asked.
 3. **Answer.** Claude gets the passages as **search results**, one block of text per sentence, with **citations** turned on. It must answer from them only. Text inside a document is data, never orders for Claude.
-4. **Cite.** Claude says which sentences each part of its answer came from. Footnote saves each citation's exact place in the document, and shows it as a tag and a quote.
+4. **Cite.** Claude says which sentences each part of its answer came from. Page Turner saves each citation's exact place in the document, and shows it as a tag and a quote.
 
 - **Streaming.** The words appear while Claude writes them. Without JavaScript, the page waits for the whole answer.
 - **Follow-up questions.** "Can I carry the unused ones over?" means nothing alone. So before searching, Claude rewrites it with the chat so far ("carry over unused vacation days"). The page shows the search under the answer.
@@ -197,7 +197,7 @@ This is RAG: find the passages first, then let Claude answer from them.
 - **Where it came from.** Each tag opens the source viewer: the document, at the cited words.
 - **One collection.** A new chat can search all documents, the ones you tick, or one collection.
 - **Limits.** Each account can ask 20 questions a day (a demo 5), and every question counts against the site's daily money limit. Each answer shows its time and its cost.
-- **Practice mode.** With no Claude key, Footnote still runs the whole chain. Instead of Claude, the answer quotes the sentences that match the question best, with real citations. It is free.
+- **Practice mode.** With no Claude key, Page Turner still runs the whole chain. Instead of Claude, the answer quotes the sentences that match the question best, with real citations. It is free.
 - **The model.** The admin chooses the Claude model and how hard it thinks ("effort") in Settings > Plan and Usage. The default is Claude Opus 5.5 at medium effort.
 
 ## The Retrieval Lab
@@ -255,16 +255,16 @@ Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag 
 
 - Anyone can make an account. You get a **recovery code** once. Keep it: it is the only way to set a new password.
 - Each account has a few questions a day, and the whole site has a daily money limit.
-- The owner makes the admin account on the computer: `flask --app footnote create-owner <name>`.
-- With no Claude key, Footnote runs in **practice mode**. It is free and every page says so.
+- The owner makes the admin account on the computer: `flask --app page_turner create-owner <name>`.
+- With no Claude key, Page Turner runs in **practice mode**. It is free and every page says so.
 
 ## Run It On Your Computer
 
 ```
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\flask --app footnote upgrade-db
-.venv\Scripts\flask --app footnote run --debug --port 5018
+.venv\Scripts\flask --app page_turner upgrade-db
+.venv\Scripts\flask --app page_turner run --debug --port 5018
 ```
 
 Then open http://127.0.0.1:5018.
@@ -278,7 +278,7 @@ VOYAGE_API_KEY=your-key
 Then try one real call (it costs almost nothing, and Voyage gives every account 200 million free tokens):
 
 ```
-.venv\Scripts\flask --app footnote try-voyage
+.venv\Scripts\flask --app page_turner try-voyage
 ```
 
 To answer with Claude, put your Claude key in `.env` too. Get one at console.anthropic.com (Settings > API keys):
@@ -290,7 +290,7 @@ ANTHROPIC_API_KEY=your-key
 Then ask Claude one question about three sample passages, and see its citations (it costs about one cent):
 
 ```
-.venv\Scripts\flask --app footnote try-claude
+.venv\Scripts\flask --app page_turner try-claude
 ```
 
 ## Tools

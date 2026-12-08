@@ -1,4 +1,4 @@
-r"""Draw the app's PNG icons from footnote/static/icons/logo.svg (a catalogue card with a dagger).
+r"""Draw the app's PNG icons from page_turner/static/icons/logo.svg (a catalogue card with a dagger).
 
 Playwright isn't in this project's .venv; borrow the one in expense_tracker:
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ICONS = Path(__file__).resolve().parent.parent / "footnote" / "static" / "icons"
+ICONS = Path(__file__).resolve().parent.parent / "page_turner" / "static" / "icons"
 SVG = (ICONS / "logo.svg").read_text(encoding="utf-8")
 GREEN = "#1f3d2b"
 

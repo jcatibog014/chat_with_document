@@ -4,8 +4,8 @@ import re
 
 import pytest
 
-from footnote import db, sources
-from footnote.models import Chat, Collection, CollectionDocument, Document, Message
+from page_turner import db, sources
+from page_turner.models import Chat, Collection, CollectionDocument, Document, Message
 
 from .conftest import browser, make_user, post, text, words
 from .test_chats import answers_of, library, only_chat, paste, start  # noqa: F401 (fixtures)

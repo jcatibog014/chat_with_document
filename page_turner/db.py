@@ -25,7 +25,7 @@ from sqlalchemy import MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session
 
 MIGRATIONS = Path(__file__).parent / "migrations"
-ENGINE = "footnote_engine"
+ENGINE = "page_turner_engine"
 
 # Every constraint gets a predictable name (uq_users_username, ...).
 # Alembic needs names to change or drop a constraint in a later migration.

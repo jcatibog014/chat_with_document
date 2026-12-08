@@ -152,7 +152,7 @@ class VoyageEmbedder:
     def __init__(self, api_key, model=pricing.DEFAULT_EMBED_MODEL, dims=None):
         found = pricing.EMBED_MODELS.get(model)
         if found is None:
-            raise EmbedError(f"Footnote doesn't know the Voyage model {model}.")
+            raise EmbedError(f"Page Turner doesn't know the Voyage model {model}.")
         self.model, self.dims = model, dims or found.dims
         self.client = voyage_client(api_key)
 

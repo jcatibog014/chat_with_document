@@ -1,6 +1,6 @@
-"""Footnote: chat with your documents. "Every answer, with its source."
+"""Page Turner: chat with your documents. "Every answer, with its source."
 
-Upload documents and ask questions about them. Footnote cuts each document
+Upload documents and ask questions about them. Page Turner cuts each document
 into passages (chunks), turns every passage into a list of numbers that
 stands for its meaning (an EMBEDDING, from Voyage AI), and when you ask
 something, it finds the passages closest to your question (RETRIEVAL) and
@@ -18,7 +18,7 @@ from pathlib import Path
 from flask import Flask, g, render_template
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-APP_NAME = "Footnote"
+APP_NAME = "Page Turner"
 TAGLINE = "Every answer, with its source."
 DEV_SECRET_KEY = "dev-only-not-secret"
 LOCAL_PORT = 5018
@@ -55,7 +55,7 @@ def create_app(test_config=None):
         # Signs the login cookie and other links. Never change it on the live site.
         SECRET_KEY=os.environ.get("SECRET_KEY", DEV_SECRET_KEY),
         # Local SQLite file, in the instance/ folder (git ignores it).
-        DATABASE=str(Path(app.instance_path) / "footnote.sqlite"),
+        DATABASE=str(Path(app.instance_path) / "page_turner.sqlite"),
         # Set on the live site: then we use PostgreSQL (Neon) instead of SQLite.
         DATABASE_URL=os.environ.get("DATABASE_URL"),
         ON_RENDER=on_render,
@@ -75,8 +75,8 @@ def create_app(test_config=None):
         RUN_IN_THREAD=True,
         # The login cookie has its own name. Browsers keep cookies per HOST, not per port,
         # and every Flask app calls its cookie "session": the owner's other apps on
-        # 127.0.0.1 (ports 5000-5017) would overwrite Footnote's login.
-        SESSION_COOKIE_NAME="footnote_session",
+        # 127.0.0.1 (ports 5000-5017) would overwrite Page Turner's login.
+        SESSION_COOKIE_NAME="page_turner_session",
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=on_render,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),

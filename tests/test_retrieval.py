@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from footnote import budget, db, embeddings, indexing, reranking, retrieval
-from footnote.dates import utcnow
-from footnote.models import Chunk, ChunkSet, UsageEntry, User
+from page_turner import budget, db, embeddings, indexing, reranking, retrieval
+from page_turner.dates import utcnow
+from page_turner.models import Chunk, ChunkSet, UsageEntry, User
 
 from .conftest import make_app, make_user, post
 from .test_embeddings import FakeVoyage
@@ -110,7 +110,7 @@ def library(app, *texts, username="maria"):
     with app.app_context():
         s = db.session()
         me = s.get(User, user_id)
-        from footnote import documents, parsing
+        from page_turner import documents, parsing
         for body in texts:
             document = documents.save(s, me, parsing.parse_text(body))
             indexing.add_document(s, app, me, document)
@@ -201,7 +201,7 @@ def test_the_index_is_loaded_again_when_it_changes(app):
     with app.app_context():
         s = db.session()
         me = s.get(User, user_id)
-        from footnote import documents, parsing
+        from page_turner import documents, parsing
         indexing.add_document(s, app, me, documents.save(s, me, parsing.parse_text(BATTERY)))
         s.commit()
     assert find(app, user_id, "brownout", mode="keyword").hits[0].chunk.heading == "Brownouts"

@@ -1,4 +1,4 @@
-"""The Claude models Footnote can use, and what they cost.
+"""The Claude models Page Turner can use, and what they cost.
 
 Prices are US dollars per million tokens (Anthropic's price list, November
 2026). We count money in MICRO-DOLLARS (an int: 1_000_000 = $1), so a

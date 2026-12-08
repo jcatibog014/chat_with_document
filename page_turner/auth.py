@@ -8,7 +8,7 @@ whole site. Sign-ups are limited per network too.
 There is no email service, so sign-up shows a one-time RECOVERY CODE: with
 it you can set a new password (/forgot), and then you get a new code.
 
-The ADMIN is made from the PC with `flask --app footnote create-owner`: a normal
+The ADMIN is made from the PC with `flask --app page_turner create-owner`: a normal
 account that also sees the Admin page (users, spending, the Claude model)
 and the Quality Lab.
 
@@ -42,7 +42,7 @@ PASSWORD_MIN_LENGTH = 8
 USERNAME_PATTERN = re.compile(r"[a-z0-9_-]+")
 # Nobody may sign up with a name that looks like it speaks for the site.
 # Names starting with "demo" belong to Try Demo.
-RESERVED_USERNAMES = {"admin", "administrator", "owner", "footnote", "moderator", "support", "api"}
+RESERVED_USERNAMES = {"admin", "administrator", "owner", "page_turner", "moderator", "support", "api"}
 # After 5 wrong passwords (or recovery codes) in a row, the account waits 15 minutes.
 MAX_FAILED_LOGINS = 5
 LOCK_TIME = timedelta(minutes=15)

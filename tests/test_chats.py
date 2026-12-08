@@ -7,9 +7,9 @@ from datetime import timedelta
 
 import pytest
 
-from footnote import answers, budget, db, llm
-from footnote.dates import utcnow
-from footnote.models import Chat, Citation, Document, Message, Setting, UsageEntry
+from page_turner import answers, budget, db, llm
+from page_turner.dates import utcnow
+from page_turner.models import Chat, Citation, Document, Message, Setting, UsageEntry
 
 from .conftest import browser, make_user, post, text, words
 from .test_retrieval import BATTERY, LEAVE

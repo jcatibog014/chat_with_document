@@ -1,6 +1,6 @@
 """Settings: your name and time zone, a new recovery code, and deleting your account."""
-from footnote import db
-from footnote.models import User
+from page_turner import db
+from page_turner.models import User
 
 from .conftest import is_logged_in, post, text
 

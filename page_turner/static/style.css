@@ -1,4 +1,4 @@
-/* Footnote: "Library card".
+/* Page Turner: "Library card".
    A warm paper page, dark green ink, and a brass accent, like an old library's reading room. Things you can
    pick up (documents, steps, passages) are CATALOGUE CARDS: a pale card with a red rule under its heading and
    a punched hole. Citations are small typed card tags ([1] Handbook, p. 4) in JetBrains Mono.
@@ -176,6 +176,7 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .logo { display: inline-flex; align-items: center; gap: .55rem; color: var(--sidebar-ink); text-decoration: none;
         font-family: var(--display); font-weight: 600; font-size: 1.4rem; }
 .logo-mark { flex: none; display: block; }
+.logo span { white-space: nowrap; }  /* "Page Turner" stays on one line */
 .demo-tag { font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: 3px;
             background: var(--brass-soft); color: var(--brass-ink); border: 1px solid var(--sidebar-edge); }
 .menu-button { margin-left: auto; background: none; border: 1px solid var(--sidebar-muted); color: var(--sidebar-ink);
@@ -203,6 +204,8 @@ html:not(.js) .sidebar-menu { display: block; }
   .app { display: grid; grid-template-columns: 15.5rem 1fr; }
   .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 1.1rem .85rem; }
   .menu-button { display: none !important; }
+  .sidebar .logo { font-size: 1.25rem; gap: .45rem; }  /* the name and the Demo tag fit side by side */
+  .sidebar-top { gap: .45rem; }
   .sidebar-menu, .sidebar-menu.is-open { display: flex; flex-direction: column; flex: 1; margin-top: 1.5rem; }
   .sidebar-menu nav { flex: 1; }
   .page { padding: 1.75rem 2.25rem 4rem; }

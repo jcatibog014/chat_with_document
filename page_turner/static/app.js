@@ -12,10 +12,10 @@ function setUpTheme() {
       try {
         if (choice.value === "system") {
           delete root.dataset.theme;
-          localStorage.removeItem("footnote-theme");
+          localStorage.removeItem("page-turner-theme");
         } else {
           root.dataset.theme = choice.value;
-          localStorage.setItem("footnote-theme", choice.value);
+          localStorage.setItem("page-turner-theme", choice.value);
         }
       } catch (error) {
         // Storage can be blocked. The theme still changes for this page.

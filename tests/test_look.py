@@ -8,7 +8,7 @@ import pytest
 
 from .conftest import text
 
-ROOT = Path(__file__).parent.parent / "footnote"
+ROOT = Path(__file__).parent.parent / "page_turner"
 CSS = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
 
 
@@ -62,7 +62,7 @@ def test_edges_can_be_seen(theme):
 
 def test_the_login_shows_the_logo_name_and_sign_up(client):
     page = text(client.get("/login"))
-    assert 'class="logo-mark"' in page and "Footnote" in page and "Every answer, with its source." in page
+    assert 'class="logo-mark"' in page and "Page Turner" in page and "Every answer, with its source." in page
     assert "Make an account" in page
 
 
@@ -103,5 +103,5 @@ def test_the_fonts_are_on_this_site():
 
 def test_the_logo_is_a_plain_square_svg():
     site = (ROOT / "static" / "icons" / "logo.svg").read_text(encoding="utf-8")
-    assert site == (ROOT.parent / "docs" / "logo" / "footnote-logo.svg").read_text(encoding="utf-8")
+    assert site == (ROOT.parent / "docs" / "logo" / "page-turner-logo.svg").read_text(encoding="utf-8")
     assert 'viewBox="0 0 64 64"' in site and "<script" not in site

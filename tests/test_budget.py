@@ -3,8 +3,8 @@ from datetime import datetime
 
 import pytest
 
-from footnote import budget, db, llm
-from footnote.models import UsageEntry, User
+from page_turner import budget, db, llm
+from page_turner.models import UsageEntry, User
 
 from .conftest import make_user, text
 

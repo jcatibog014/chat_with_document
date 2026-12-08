@@ -31,7 +31,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     # Sign-up shows a recovery code once; only its hash is kept (auth.py). It sets a new password.
     recovery_hash: Mapped[str | None] = mapped_column(String(255))
-    # The admin (made with `flask --app footnote create-owner`) sees the Admin pages.
+    # The admin (made with `flask --app page_turner create-owner`) sees the Admin pages.
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     demo_expires_at: Mapped[datetime | None] = mapped_column(DateTime)

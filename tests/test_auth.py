@@ -1,9 +1,9 @@
 """Signing up, logging in, the recovery code, the lockout and the admin command."""
 import re
 
-from footnote import auth, db
-from footnote.dates import utcnow
-from footnote.models import User
+from page_turner import auth, db
+from page_turner.dates import utcnow
+from page_turner.models import User
 
 from .conftest import PASSWORD, browser, is_logged_in, make_user, post, text
 
@@ -126,10 +126,10 @@ def test_a_post_without_the_form_secret_is_refused(user):
 
 def test_the_login_cookie_has_its_own_name(app, client):
     """Browsers share cookies between every port of 127.0.0.1, so Flask's default name
-    'session' would let the owner's other apps log Footnote out (flask-cookie-names)."""
+    'session' would let the owner's other apps log Page Turner out (flask-cookie-names)."""
     make_user(app, "maria")
     response = post(client, "/login", {"username": "maria", "password": PASSWORD})
-    assert "footnote_session=" in response.headers["Set-Cookie"]
+    assert "page_turner_session=" in response.headers["Set-Cookie"]
 
 
 def test_create_owner_makes_the_admin(app):
@@ -158,7 +158,7 @@ def test_try_demo_makes_a_private_sample_account(app, demo):
 def test_an_old_demo_logs_out_and_is_purged(app, demo):
     from datetime import timedelta
 
-    from footnote import seed
+    from page_turner import seed
     client, user_id = demo
     with app.app_context():
         s = db.session()

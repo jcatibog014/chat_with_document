@@ -3,8 +3,8 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import inspect
 
-from footnote import create_app, db
-from footnote.db import Base
+from page_turner import create_app, db
+from page_turner.db import Base
 
 
 def test_upgrade_on_an_empty_database_matches_the_models(tmp_path):

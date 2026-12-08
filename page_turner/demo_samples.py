@@ -7,7 +7,7 @@ like an upload, and saved with its original bytes, so "Open the PDF" and
 embedded with the free practice embedder by the real indexing code, so the Search
 Index and every document's Passages tab show real numbers from the start.
 
-The files live in footnote/samples/. The PDF and the Word file are made by
+The files live in page_turner/samples/. The PDF and the Word file are made by
 docs/make_samples.py; the two Markdown files are written by hand.
 
 The sample CHATS go through the real pipeline too (answers.run: the follow-up

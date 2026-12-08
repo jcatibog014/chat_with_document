@@ -2,8 +2,8 @@
 and other indexes to compare with the main one."""
 from types import SimpleNamespace
 
-from footnote import db, lab
-from footnote.models import Chunk, ChunkSet
+from page_turner import db, lab
+from page_turner.models import Chunk, ChunkSet
 
 from .conftest import browser, make_user, post, text, words
 from .test_chats import library  # noqa: F401 (a fixture)

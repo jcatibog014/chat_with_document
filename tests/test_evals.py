@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from footnote import budget, db, evals
-from footnote.dates import utcnow
-from footnote.models import ChunkSet, Collection, Document, EvalRun, Message, TestCase, TestSet, UsageEntry, User
+from page_turner import budget, db, evals
+from page_turner.dates import utcnow
+from page_turner.models import ChunkSet, Collection, Document, EvalRun, Message, TestCase, TestSet, UsageEntry, User
 
 from .conftest import browser, make_user, post, text, words
 from .test_chats import claude, library, start  # noqa: F401 (fixtures)

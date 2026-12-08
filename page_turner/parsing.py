@@ -97,7 +97,7 @@ def parse_upload(filename, data):
     elif (filename or "").lower().endswith(".doc"):
         raise ParseProblem("Old Word files (.doc) can't be read. Save it as .docx or PDF, or paste the text.")
     else:
-        raise ParseProblem("Footnote reads PDF, Word (.docx), Markdown (.md) and text (.txt) files. You can also paste text.")
+        raise ParseProblem("Page Turner reads PDF, Word (.docx), Markdown (.md) and text (.txt) files. You can also paste text.")
     return check(Parsed(kind, pages))
 
 
