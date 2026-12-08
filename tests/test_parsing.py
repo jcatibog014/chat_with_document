@@ -56,6 +56,72 @@ def test_a_broken_pdf_is_a_clear_problem():
         parsing.parse_upload("broken.pdf", b"%PDF-1.7 this is not really a PDF")
 
 
+def word_by_word_pdf(lines):
+    """A one-page PDF that draws every word in a block of its own, as Google Docs does (the page is
+    flipped and each word is placed alone). `lines` is a list of (x, text) pairs, one per line,
+    or of pairs of pairs for a label and its answer on one line."""
+    ops = ["1 0 0 -1 0 792 cm"]
+    for n, parts in enumerate(lines):
+        y = 60 + n * 26
+        for x, text in parts if isinstance(parts[0], tuple) else [parts]:
+            for word in text.split():
+                ops.append(f"q 1 0 0 1 {x} {y} cm BT /F1 11 Tf 1 0 0 -1 0 0 Tm 0 -10 Td ({word}) Tj ET Q")
+                x += (len(word) + 1) * 8.5
+    stream = "\n".join(ops).encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = io.BytesIO()
+    out.write(b"%PDF-1.4\n")
+    offsets = []
+    for n, body in enumerate(objects, 1):
+        offsets.append(out.tell())
+        out.write(b"%d 0 obj\n" % n + body + b"\nendobj\n")
+    xref = out.tell()
+    out.write(b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1))
+    for offset in offsets:
+        out.write(b"%010d 00000 n \n" % offset)
+    out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref))
+    return out.getvalue()
+
+
+FORM = [
+    (72, "REQUEST FOR A ROOM BOOKING"),
+    ((72, "Title"), (200, "A study of solar panels on the roofs of public schools in Batangas")),
+    ((72, "Author"), (200, "Ana Cruz and Ben Lim")),
+    ((72, "College"), (200, "College of Engineering")),
+    ((72, "Program"), (200, "Bachelor of Science in Electrical Engineering")),
+    ((72, "Adviser"), (200, "Dr. Carla Reyes")),
+    ((72, "Date"), (200, "March 3, 2026")),
+    ((72, "Room"), (200, "Science Building, Room 204")),
+]
+
+
+def test_a_pdf_drawn_word_by_word_keeps_its_lines():
+    """A form made in Google Docs: the plain reading put every word on a line of its own (and the
+    capitalised ones became headings). Its lines are kept, a label beside its answer."""
+    parsed = parsing.parse_upload("form.pdf", word_by_word_pdf(FORM))
+    text = parsed.text
+    assert "Author Ana Cruz and Ben Lim" in text
+    assert "Program Bachelor of Science in Electrical Engineering" in text
+    assert "## Ana" not in text and "## Science" not in text
+    # Nearly every row reads like a title ("Author Ana Cruz and Ben Lim"): on such a page only the
+    # opening line is a heading.
+    assert text.count("#") == 1 and text.startswith("# REQUEST FOR A ROOM BOOKING")
+    assert parsing.guess_title(parsed, "form.pdf") == "REQUEST FOR A ROOM BOOKING"
+
+
+def test_text_with_a_word_on_each_line_is_noticed():
+    assert parsing.word_per_line("\n \n".join("Request for a certificate of similarity index to be done".split()))
+    assert not parsing.word_per_line("\n".join(FILLER for _ in range(10)))
+    assert not parsing.word_per_line("Contents\nIntroduction\nMethods")  # too few lines to tell
+
+
 def test_two_columns_side_by_side_are_noticed():
     columns = "\n".join(f"Left column words here {n}          Right column words here {n}" for n in range(8))
     justified = "\n".join("Words  spread  out  by  justified  text  but  not  far" for _ in range(8))
@@ -76,6 +142,17 @@ def test_pdf_blocks_join_wrapped_lines_and_keep_headings_and_bullets():
         "Regular employees earn fifteen days of vacation leave a year, added at one and a quarter days per month.",
         "- Bring your ID on the first day",
         "Overtime must be approved by your team lead before you work it, and pipelines are not a word here.",
+    ]
+
+
+def test_the_end_of_a_wrapped_line_is_not_a_heading():
+    lines = ["Title of the study: The Impact of AI-Generated Video Advertisement on Consumer",
+             "Purchase Intention",
+             "Leave and Holidays"]
+    # After a full line with no sentence end, "Purchase Intention" carries on; after it, a heading may start.
+    assert parsing.pdf_blocks(lines, full=72) == [
+        "Title of the study: The Impact of AI-Generated Video Advertisement on Consumer Purchase Intention",
+        "## Leave and Holidays",
     ]
 
 
