@@ -1,4 +1,4 @@
-r"""Draw the app's PNG icons from page_turner/static/icons/logo.svg (a catalogue card with a dagger).
+r"""Draw the app's PNG icons from page_turner/static/icons/logo.svg (an open book under a speech bubble).
 
 Playwright isn't in this project's .venv; borrow the one in expense_tracker:
 
