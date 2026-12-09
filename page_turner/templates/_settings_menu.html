@@ -1,9 +1,9 @@
-{# The Settings menu: the account's pages, then the Lab's, then the Danger Zone last.
+{# The Settings menu: the account's pages, then the Lab's. (Deleting the account is on Account.)
    `settings_pages` and `lab_pages` come from views/settings.py; `menu_key` is the open one. #}
 {% from "_icons.html" import icon %}
 <nav class="settings-menu" aria-label="Settings">
   <ul>
-    {% for name, label, icon_name in settings_pages if name != 'danger' %}
+    {% for name, label, icon_name in settings_pages %}
       <li><a href="{{ url_for('settings.page', name=name) }}"{% if name == menu_key %} aria-current="page"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
     {% endfor %}
   </ul>
@@ -12,8 +12,5 @@
     {% for key, label, icon_name, endpoint in lab_pages if has_page(endpoint) %}
       <li><a href="{{ url_for(endpoint) }}"{% if key == menu_key %} aria-current="page"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
     {% endfor %}
-  </ul>
-  <ul class="settings-menu-end">
-    <li><a href="{{ url_for('settings.page', name='danger') }}"{% if menu_key == 'danger' %} aria-current="page"{% endif %} class="danger-link">{{ icon('alert') }} <span>Danger Zone</span></a></li>
   </ul>
 </nav>

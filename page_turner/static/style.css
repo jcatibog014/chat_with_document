@@ -366,17 +366,14 @@ mark { background: var(--highlight); color: var(--ink); padding: 0 .1em; border-
                    text-decoration: none; font-weight: 600; border: 1px solid var(--control-border); background: var(--surface); }
 .settings-menu a:hover { background: var(--surface-2); }
 .settings-menu a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--link); }
-.settings-menu a.danger-link { color: var(--danger); }
-.settings-menu a.danger-link[aria-current="page"] { background: var(--danger-soft); border-color: var(--danger); }
 .settings-panel { display: grid; gap: 1rem; min-width: 0; }
 .settings-panel .card + .card { margin-top: 0; }
 .settings-panel .card h3 { font-family: var(--display); font-size: 1.2rem; font-weight: 600; margin: 0 0 .6rem; }
 .settings-title { margin: 0; }
 .settings-panel:not(.is-lab) input, .settings-panel:not(.is-lab) select { max-width: 32rem; }
-/* The menu's Lab group: a small label over its four pages; the Danger Zone comes last. */
+/* The menu's Lab group: a small label over its four pages. */
 .settings-group { flex-basis: 100%; margin: .75rem 0 .35rem; padding: 0 .8rem; font-size: .75rem; font-weight: 700;
                   letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.settings-menu-end { margin-top: .75rem !important; }
 /* One page's title in the panel, with its buttons (a Lab page's head). */
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .settings-panel > .back-link { margin-bottom: -.6rem; }
@@ -402,7 +399,6 @@ mark { background: var(--highlight); color: var(--ink); padding: 0 .1em; border-
   .settings-menu ul { display: grid; gap: .25rem; }
   .settings-menu a { border-color: transparent; background: none; border-left: 4px solid transparent; border-radius: 0 var(--radius) var(--radius) 0; }
   .settings-menu a[aria-current="page"] { border-color: transparent; border-left-color: var(--brass); background: var(--accent-soft); }
-  .settings-menu a.danger-link[aria-current="page"] { border-color: transparent; border-left-color: var(--danger); background: var(--danger-soft); }
 }
 .danger-card { border-top: 4px solid var(--danger); }
 .turns { font-size: 1.1rem; }

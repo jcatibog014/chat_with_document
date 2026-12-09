@@ -1,7 +1,7 @@
 {% extends "_settings_frame.html" %}
 {% from "_macros.html" import csrf, field %}
 {% from "_icons.html" import icon %}
-{% set titles = {'account': 'Account', 'preferences': 'Preferences', 'usage': 'Plan and Usage', 'danger': 'Danger Zone'} %}
+{% set titles = {'account': 'Account', 'preferences': 'Preferences', 'usage': 'Plan and Usage'} %}
 {% block title %}{{ titles[page] }} - Settings - {{ APP_NAME }}{% endblock %}
 {% block panel %}
       <h2 class="settings-title">{{ titles[page] }}</h2>
@@ -51,6 +51,19 @@
             </form>
           </div>
         </section>
+        {# Deleting the account comes last on Account, in red (it was the Danger Zone page). The demo has
+           no such card: "Leave the Demo" above says it goes by itself after 24 hours. #}
+        {% if not g.user.is_demo %}
+        <section class="card danger-card" id="delete-account">
+          <h3>Delete Your Account</h3>
+            <p class="muted">This deletes your account and every document, chat and test set in it, for good.</p>
+            <form method="post" class="stack" data-confirm="Delete your account and everything in it? This can't be undone.">
+              {{ csrf() }}<input type="hidden" name="action" value="delete">
+              {{ field('confirm_username', 'Type your username to confirm', error=errors.get('confirm_username'), attrs='required autocomplete="off" autocapitalize="none"' ~ (' autofocus' if errors.get('confirm_username') else '')) }}
+              <div class="form-actions"><button class="button button-danger" type="submit">Delete my account</button></div>
+            </form>
+        </section>
+        {% endif %}
 
       {% elif page == 'preferences' %}
         <section class="card" id="time-zone">
@@ -100,20 +113,6 @@
           <p class="muted">{{ APP_NAME }} is free: there is no paid plan and nothing to pay. The limits keep the site's costs small.</p>
         </section>
 
-      {% elif page == 'danger' %}
-        <section class="card danger-card" id="delete-account">
-          <h3>Delete Your Account</h3>
-          {% if g.user.is_demo %}
-            <p class="muted">The demo is deleted by itself after 24 hours.</p>
-          {% else %}
-            <p class="muted">This deletes your account and every document, chat and test set in it, for good.</p>
-            <form method="post" class="stack" data-confirm="Delete your account and everything in it? This can't be undone.">
-              {{ csrf() }}<input type="hidden" name="action" value="delete">
-              {{ field('confirm_username', 'Type your username to confirm', error=errors.get('confirm_username'), attrs='required autocomplete="off" autocapitalize="none"') }}
-              <div class="form-actions"><button class="button button-danger" type="submit">Delete my account</button></div>
-            </form>
-          {% endif %}
-        </section>
       {% endif %}
 
       {% for t in page_templates %}{% include t %}{% endfor %}
