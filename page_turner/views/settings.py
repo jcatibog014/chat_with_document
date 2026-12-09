@@ -1,11 +1,10 @@
 """Settings: several small pages with their own menu (a "master-detail" layout).
 
-    Account          your name, password, recovery code, log out
+    Account          your name, password, recovery code, log out, and deleting the account (last, in red)
     Preferences      time zone and theme
     Plan and Usage   your questions today
     Lab              Indexes, Compare, Test Sets, Runs (views/lab.py and views/evals.py: their own
                      addresses under /lab, drawn in the same frame, _settings_frame.html)
-    Danger Zone      delete your account
 
 The menus elsewhere only navigate: the theme and Log out live here (the owner's
 rule). Every page has its own Save button. Other modules add to a page through
@@ -21,7 +20,7 @@ from ..models import User
 
 bp = Blueprint("settings", __name__)
 PAGES = (("account", "Account", "user"), ("preferences", "Preferences", "settings"),
-         ("usage", "Plan and Usage", "gauge"), ("danger", "Danger Zone", "alert"))
+         ("usage", "Plan and Usage", "gauge"))
 PAGE_NAMES = {name for name, _, _ in PAGES}
 # The Lab's pages in the Settings menu: (menu key, label, icon, endpoint). The key is "lab-" and the
 # `tab` the Lab's views give their templates.
@@ -66,6 +65,8 @@ def index():
 @bp.route("/settings/<name>", methods=["GET", "POST"])
 @auth.login_required
 def page(name):
+    if name == "danger":  # the Danger Zone page is part of Account now
+        return to("account", "delete-account")
     if name not in PAGE_NAMES:
         abort(404)
     if request.method == "POST":
@@ -123,7 +124,7 @@ def act():
     if action == "delete":
         auth.not_for_demo("The demo is deleted by itself after 24 hours.")
         if request.form.get("confirm_username", "").strip().lower() != user.username:
-            return show("danger", {"confirm_username": "Type your username to delete your account."}, {}, 400)
+            return show("account", {"confirm_username": "Type your username to delete your account."}, {}, 400)
         # ON DELETE CASCADE removes every document, chat and test set with it.
         s.delete(s.get(User, user.id))
         s.commit()

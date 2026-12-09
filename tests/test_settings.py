@@ -28,7 +28,9 @@ def test_a_new_recovery_code(user):
 def test_deleting_the_account_needs_the_username(app, user):
     client, user_id = user
     wrong = post(client, "/settings", {"action": "delete", "confirm_username": "someone"})
-    assert wrong.status_code == 400
+    # The mistake shows on Account, where the card is, with the box ready to type in again.
+    assert wrong.status_code == 400 and 'href="/settings/account" aria-current="page"' in text(wrong)
+    assert "Type your username to delete your account." in text(wrong) and "autofocus" in text(wrong)
     post(client, "/settings", {"action": "delete", "confirm_username": "Maria"})
     with app.app_context():
         assert db.session().get(User, user_id) is None
@@ -37,13 +39,15 @@ def test_deleting_the_account_needs_the_username(app, user):
 
 def test_settings_has_a_page_for_each_part(user):
     client, _ = user
-    for name, heading in [("account", "Account"), ("preferences", "Preferences"), ("usage", "Plan and Usage"),
-                          ("danger", "Danger Zone")]:
+    for name, heading in [("account", "Account"), ("preferences", "Preferences"), ("usage", "Plan and Usage")]:
         page = text(client.get(f"/settings/{name}"))
         assert f'href="/settings/{name}" aria-current="page"' in page and heading in page, name
     assert client.get("/settings/nothing").status_code == 404
-    assert "Delete Your Account" in text(client.get("/settings/danger"))
-    assert "Delete Your Account" not in text(client.get("/settings/account"))
+    # Deleting the account is the last card on Account; the Danger Zone page is gone from the menu.
+    account = text(client.get("/settings/account"))
+    assert "Delete Your Account" in account and account.index('id="log-out"') < account.index('id="delete-account"')
+    assert "Danger Zone" not in account and "Delete Your Account" not in text(client.get("/settings/preferences"))
+    assert client.get("/settings/danger").location.endswith("/settings/account#delete-account")
 
 
 def test_the_lab_is_part_of_settings(user):
@@ -70,5 +74,5 @@ def test_the_demo_cannot_change_its_account(demo):
     assert post(client, "/settings", {"action": "delete", "confirm_username": "x"}).status_code == 403
     assert client.get("/settings").location.endswith("/settings/account")
     assert "Leave the demo" in text(client.get("/settings/account"))
-    danger = text(client.get("/settings/danger"))
-    assert "Delete my account" not in danger and "deleted by itself" in danger
+    account = text(client.get("/settings/account"))
+    assert "Delete Your Account" not in account and "stays for 24 hours" in account
