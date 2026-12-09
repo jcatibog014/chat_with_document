@@ -23,11 +23,10 @@
         {{ link('documents.index', 'Library', 'library', section in ('documents', 'collections')) }}
         {{ link('chats.index', 'Chats', 'chat', section == 'chats') }}
         {{ link('search.index', 'Find Passages', 'passage', section == 'search') }}
-        {{ link('lab.index', 'Lab', 'lab', section in ('lab', 'evals')) }}
         {% if g.user.is_admin %}
         {{ link('admin.index', 'Admin', 'admin', section == 'admin') }}
         {% endif %}
-        {{ link('settings.index', 'Settings', 'settings', section == 'settings') }}
+        {{ link('settings.index', 'Settings', 'settings', section in ('settings', 'lab', 'evals')) }}
       </ul>
     </nav>
     <a class="sidebar-foot" href="{{ url_for('settings.index') }}">

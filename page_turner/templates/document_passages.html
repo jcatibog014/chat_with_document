@@ -33,7 +33,7 @@
     </ol>
   {% else %}
     {% call empty('No Passages Yet', 'This document has not been cut into passages. Build the index again to add it.') %}
-      <a class="button" href="{{ url_for('search_index.show') }}">{{ icon('retry') }} Go to the search index</a>
+      <a class="button" href="{{ url_for('lab.indexes', change=1, _anchor='main-index') }}">{{ icon('retry') }} Build the index again</a>
     {% endcall %}
   {% endif %}
 {% endblock %}

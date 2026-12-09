@@ -1,7 +1,7 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head %}
 {% from "_icons.html" import icon %}
-{% block title %}Compare Runs - Lab - {{ APP_NAME }}{% endblock %}
+{% block title %}Compare Runs - Settings - {{ APP_NAME }}{% endblock %}
 {% macro run_choices(name, title, chosen) %}
   <label class="field">
     <span class="field-label">{{ title }}</span>
@@ -18,9 +18,8 @@
     <p class="muted small">{{ kinds[run.kind] }} · {{ label(run) }} · {{ 'free' if not run.cost_micros else dollars(run.cost_micros) }}</p>
   </div>
 {% endmacro %}
-{% block content %}
-  {{ page_head('Lab') }}
-  {% include "_lab_tabs.html" %}
+{% block panel %}
+  {{ panel_head('Compare Runs', url_for('evals.runs'), 'Runs') }}
   {% if done|length < 2 %}
     <div class="card catalog-card">
       <h2>Nothing to Compare Yet</h2>

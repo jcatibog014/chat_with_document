@@ -1,10 +1,9 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, csrf, field, select %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head, csrf, field, select %}
 {% from "_icons.html" import icon %}
-{% block title %}Test Sets - Lab - {{ APP_NAME }}{% endblock %}
-{% block content %}
-  {{ page_head('Lab') }}
-  {% include "_lab_tabs.html" %}
+{% block title %}Test Sets - Settings - {{ APP_NAME }}{% endblock %}
+{% block panel %}
+  {{ panel_head('Test Sets') }}
   <div class="index-layout">
     <section>
       {% if sets %}

@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, csrf, field, textarea, select %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head, csrf, field, textarea, select %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ test_set.name }} - Test Sets - {{ APP_NAME }}{% endblock %}
 {% macro case_card(case, n=None) %}
@@ -20,8 +20,8 @@
     </div>
   </li>
 {% endmacro %}
-{% block content %}
-  {% call page_head(test_set.name, url_for('evals.sets'), 'Test sets') %}
+{% block panel %}
+  {% call panel_head(test_set.name, url_for('evals.sets'), 'Test sets') %}
     <form method="post" action="{{ url_for('evals.delete_set', set_id=test_set.id) }}" data-confirm="Delete the test set {{ test_set.name }}? Its questions and runs are deleted.">
       {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
     </form>

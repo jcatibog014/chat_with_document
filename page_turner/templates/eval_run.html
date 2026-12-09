@@ -1,10 +1,10 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, csrf %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head, csrf %}
 {% from "_icons.html" import icon %}
 {% block title %}Run - {{ run.test_set.name }} - {{ APP_NAME }}{% endblock %}
 {% macro yes_no(value) %}{% if value is none %}–{% elif value %}{{ icon('check', 16) }}<span class="visually-hidden">Yes</span>{% else %}{{ icon('x', 16) }}<span class="visually-hidden">No</span>{% endif %}{% endmacro %}
-{% block content %}
-  {% call page_head(run.test_set.name, url_for('evals.runs'), 'Runs') %}
+{% block panel %}
+  {% call panel_head(run.test_set.name, url_for('evals.runs'), 'Runs') %}
     <form method="post" action="{{ url_for('evals.delete_run', run_id=run.id) }}" data-confirm="Delete this run?">
       {{ csrf() }}<button class="button button-quiet" type="submit">{{ icon('trash') }} Delete</button>
     </form>

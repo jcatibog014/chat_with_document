@@ -1,6 +1,5 @@
-{# The Library's tabs. `tab` is "documents", "collections" or "index". #}
+{# The Library's tabs. `tab` is "documents" or "collections". (The search index is in Settings > Indexes.) #}
 <ul class="tabs" aria-label="Library">
   <li><a href="{{ url_for('documents.index') }}"{% if tab == 'documents' %} aria-current="page"{% endif %}>Documents</a></li>
   <li><a href="{{ url_for('collections.index') }}"{% if tab == 'collections' %} aria-current="page"{% endif %}>Collections</a></li>
-  <li><a href="{{ url_for('search_index.show') }}"{% if tab == 'index' %} aria-current="page"{% endif %}>Search Index</a></li>
 </ul>

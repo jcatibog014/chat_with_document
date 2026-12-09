@@ -1,7 +1,7 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head %}
 {% from "_icons.html" import icon %}
-{% block title %}Runs - Lab - {{ APP_NAME }}{% endblock %}
+{% block title %}Runs - Settings - {{ APP_NAME }}{% endblock %}
 {% macro run_choices(name, title, chosen) %}
   <label class="field">
     <span class="field-label">{{ title }}</span>
@@ -10,9 +10,8 @@
     </select>
   </label>
 {% endmacro %}
-{% block content %}
-  {{ page_head('Lab') }}
-  {% include "_lab_tabs.html" %}
+{% block panel %}
+  {{ panel_head('Runs') }}
   {% if runs %}
     {% if done|length > 1 %}
       <form class="card catalog-card eval-compare-form" method="get" action="{{ url_for('evals.compare') }}">

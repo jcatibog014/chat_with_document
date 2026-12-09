@@ -1,9 +1,19 @@
-{# The Settings menu. `pages` is settings.PAGES and `page` the open one. #}
+{# The Settings menu: the account's pages, then the Lab's, then the Danger Zone last.
+   `settings_pages` and `lab_pages` come from views/settings.py; `menu_key` is the open one. #}
 {% from "_icons.html" import icon %}
 <nav class="settings-menu" aria-label="Settings">
   <ul>
-    {% for name, label, icon_name in pages %}
-      <li><a href="{{ url_for('settings.page', name=name) }}"{% if name == page %} aria-current="page"{% endif %}{% if name == 'danger' %} class="danger-link"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
+    {% for name, label, icon_name in settings_pages if name != 'danger' %}
+      <li><a href="{{ url_for('settings.page', name=name) }}"{% if name == menu_key %} aria-current="page"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
     {% endfor %}
+  </ul>
+  <p class="settings-group" id="settings-lab-group">Lab</p>
+  <ul aria-labelledby="settings-lab-group">
+    {% for key, label, icon_name, endpoint in lab_pages if has_page(endpoint) %}
+      <li><a href="{{ url_for(endpoint) }}"{% if key == menu_key %} aria-current="page"{% endif %}>{{ icon(icon_name) }} <span>{{ label }}</span></a></li>
+    {% endfor %}
+  </ul>
+  <ul class="settings-menu-end">
+    <li><a href="{{ url_for('settings.page', name='danger') }}"{% if menu_key == 'danger' %} aria-current="page"{% endif %} class="danger-link">{{ icon('alert') }} <span>Danger Zone</span></a></li>
   </ul>
 </nav>

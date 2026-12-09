@@ -43,6 +43,15 @@
   </div>
 {% endmacro %}
 
+{# The title of one Settings page, in the panel beside the menu (the page's own title is "Settings"). #}
+{% macro panel_head(title, back=None, back_label=None) %}
+  {% if back %}<a class="back-link" href="{{ back }}">&larr; {{ back_label or 'Back' }}</a>{% endif %}
+  <div class="panel-head">
+    <h2 class="settings-title">{{ title }}</h2>
+    {% if caller %}<div class="head-actions">{{ caller() }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
 {# An empty page: a blank catalogue card. #}
 {% macro empty(title, text=None) %}
   {% from "_icons.html" import blank_card %}

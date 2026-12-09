@@ -3,6 +3,8 @@
     Account          your name, password, recovery code, log out
     Preferences      time zone and theme
     Plan and Usage   your questions today
+    Lab              Indexes, Compare, Test Sets, Runs (views/lab.py and views/evals.py: their own
+                     addresses under /lab, drawn in the same frame, _settings_frame.html)
     Danger Zone      delete your account
 
 The menus elsewhere only navigate: the theme and Log out live here (the owner's
@@ -21,8 +23,17 @@ bp = Blueprint("settings", __name__)
 PAGES = (("account", "Account", "user"), ("preferences", "Preferences", "settings"),
          ("usage", "Plan and Usage", "gauge"), ("danger", "Danger Zone", "alert"))
 PAGE_NAMES = {name for name, _, _ in PAGES}
+# The Lab's pages in the Settings menu: (menu key, label, icon, endpoint). The key is "lab-" and the
+# `tab` the Lab's views give their templates.
+LAB_PAGES = (("lab-indexes", "Indexes", "card", "lab.indexes"), ("lab-compare", "Compare", "compare", "lab.compare"),
+             ("lab-sets", "Test Sets", "check", "evals.sets"), ("lab-runs", "Runs", "clock", "evals.runs"))
 sections = []   # (page, template name, function(s, user) -> dict of template values)
 handlers = {}   # {"action": (page, function(s, user) -> response)}
+
+
+@bp.app_context_processor
+def menu():
+    return {"settings_pages": PAGES, "lab_pages": LAB_PAGES}
 
 
 def to(page, anchor=None):
@@ -40,7 +51,7 @@ def show(name, errors=None, form=None, status=200):
     if name == "usage":
         values.update(practice=llm.is_practice(app), questions_left=budget.left_today(s, app, g.user, utcnow()),
                       per_day=budget.allowed_per_day(app, g.user), model_label=pricing.model(llm.current_model(s)).label)
-    return render_template("settings.html", page=name, pages=PAGES, errors=errors or {}, form=form or {},
+    return render_template("settings.html", page=name, errors=errors or {}, form=form or {},
                            **values), status
 
 

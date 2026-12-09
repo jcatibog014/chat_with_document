@@ -1,7 +1,0 @@
-{# The Lab's tabs. `tab` is "compare", "indexes", "sets" or "runs" (later parts show once they exist). #}
-<ul class="tabs" aria-label="Lab">
-  <li><a href="{{ url_for('lab.compare') }}"{% if tab == 'compare' %} aria-current="page"{% endif %}>Compare</a></li>
-  <li><a href="{{ url_for('lab.indexes') }}"{% if tab == 'indexes' %} aria-current="page"{% endif %}>Indexes</a></li>
-  {% if has_page('evals.sets') %}<li><a href="{{ url_for('evals.sets') }}"{% if tab == 'sets' %} aria-current="page"{% endif %}>Test Sets</a></li>{% endif %}
-  {% if has_page('evals.runs') %}<li><a href="{{ url_for('evals.runs') }}"{% if tab == 'runs' %} aria-current="page"{% endif %}>Runs</a></li>{% endif %}
-</ul>

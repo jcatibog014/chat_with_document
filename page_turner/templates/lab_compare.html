@@ -1,7 +1,7 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, empty %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head, empty %}
 {% from "_icons.html" import icon %}
-{% block title %}Compare - Lab - {{ APP_NAME }}{% endblock %}
+{% block title %}Compare - Settings - {{ APP_NAME }}{% endblock %}
 {% macro settings_card(letter, column) %}
   {% set key = letter|lower %}
   <fieldset class="lab-column-settings">
@@ -32,9 +32,8 @@
     <label class="check-line"><input type="checkbox" name="{{ key }}_rerank" value="1"{% if column and column.rerank %} checked{% endif %}> <span>Rerank the top {{ candidates }}</span></label>
   </fieldset>
 {% endmacro %}
-{% block content %}
-  {{ page_head('Lab') }}
-  {% include "_lab_tabs.html" %}
+{% block panel %}
+  {{ panel_head('Compare') }}
   {% if not docs %}
     {% call empty('Nothing to Compare Yet', 'Add documents to your library. Then you can compare ways of finding passages.') %}
       <a class="button" href="{{ url_for('documents.new') }}">{{ icon('upload') }} Add a document</a>

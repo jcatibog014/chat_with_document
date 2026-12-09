@@ -87,8 +87,6 @@ def main():
         page.click(".tabs a:has-text('Passages')")
         page.wait_for_load_state("networkidle")
         shot(page, "passages")
-        go(page, "/library/index")
-        shot(page, "search-index")
         # Find Passages: the example search, with the first passage's scores open; then a reranked one.
         go(page, "/search")
         page.locator("details.why summary").first.click()
@@ -122,7 +120,7 @@ def main():
         page.locator(".cite-n").first.click()
         page.wait_for_load_state("networkidle")
         shot(page, "source")
-        # The Retrieval Lab: the example comparison and the indexes.
+        # The Retrieval Lab, in Settings: the example comparison and the indexes (the main one and the Lab's).
         go(page, "/lab/compare")
         shot(page, "lab-compare")
         go(page, "/lab/indexes")
