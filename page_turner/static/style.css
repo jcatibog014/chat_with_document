@@ -652,6 +652,7 @@ mark { background: var(--brass-soft); color: inherit; padding: 0 .08em; border-r
   .button-small, button.button.button-small, .tabs a { min-height: 2.25rem; }
   .welcome { padding: 1.75rem 1rem; }
   .welcome-name { font-size: 2rem; }
+  .welcome-brand .logo-mark { width: 7rem; height: 7rem; }  /* smaller on a phone, so the form stays near the top */
   /* The Rename form opens under the whole row of buttons, not off the screen's edge. */
   .head-actions { position: relative; }
   .popover { position: static; }
