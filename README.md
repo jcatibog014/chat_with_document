@@ -56,7 +56,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![The list of chats](docs/screenshots/chats.png)
 
-**A new chat.** Ask about all your documents, or only the ones you tick. "Search settings" chooses how to search (meaning, words or both), how many passages Claude reads, and reranking.
+**A new chat.** Ask about all your documents, one collection, or only the ones you tick. Each choice's settings open under it when you pick it: the collection list, or your library's documents to tick. "Search settings" chooses how to search (meaning, words or both), how many passages Claude reads, and reranking.
 
 ![A new chat](docs/screenshots/chat-new.png)
 

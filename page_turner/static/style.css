@@ -549,8 +549,17 @@ mark { background: var(--brass-soft); color: inherit; padding: 0 .08em; border-r
 .new-chat textarea, .ask-card textarea { min-height: 4.75rem; max-width: none; }
 .doc-picks { border: 0; margin: 0; padding: 0; min-width: 0; }
 .doc-picks legend { margin-bottom: .3rem; padding: 0; }
-.doc-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem; }
-.doc-pick-list .check-line { font-weight: 400; }
+.doc-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0 1rem; }
+/* New Chat: a choice's own settings hang under it, on a green rule, and show only while it is picked. */
+.scope-detail { margin: 0 0 .25rem 1.6rem; padding: .35rem 0 .45rem 1rem; border-left: 3px solid var(--accent); min-width: 0; }
+.scope-detail .field select { max-width: 100%; }
+@supports selector(:has(*)) {
+  .scope-picker .scope-detail { display: none; }
+  .scope-picker:has(input[name="scope"][value="collection"]:checked) .scope-detail[data-scope="collection"],
+  .scope-picker:has(input[name="scope"][value="chosen"]:checked) .scope-detail[data-scope="chosen"] { display: block; }
+}
+.doc-pick-list .check-line { font-weight: 400; align-items: flex-start; padding: .45rem 0; min-height: 0; }
+.doc-pick-list .check-line input { flex: none; margin-top: .2rem; }  /* the box stays put when a long title wraps */
 .search-settings > summary { cursor: pointer; font-weight: 600; color: var(--link); width: fit-content; }
 .search-settings[open] > summary { margin-bottom: .75rem; }
 .search-settings .search-options + p { margin: .6rem 0 0; }
