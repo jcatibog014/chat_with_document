@@ -46,6 +46,24 @@ def test_settings_has_a_page_for_each_part(user):
     assert "Delete Your Account" not in text(client.get("/settings/account"))
 
 
+def test_the_lab_is_part_of_settings(user):
+    """The Lab's four pages are in the Settings menu, under "Lab"; the sidebar has no Lab link, and
+    Settings stays marked there while a Lab page is open."""
+    client, _ = user
+    for url, label in [("/lab/indexes", "Indexes"), ("/lab/compare", "Compare"), ("/lab/sets", "Test Sets"),
+                       ("/lab/runs", "Runs")]:
+        page = text(client.get(url))
+        assert f'href="{url}" aria-current="page"' in page, url
+        assert 'id="settings-lab-group">Lab</p>' in page and f'<h2 class="settings-title">{label}</h2>' in page
+        assert 'href="/settings" aria-current="page"' in page  # the sidebar's Settings link
+        assert 'href="/lab"' not in page and 'href="/lab/compare"><svg' not in page.split('class="settings-menu"')[0]
+    account = text(client.get("/settings/account"))
+    assert 'href="/lab/indexes"' in account and 'href="/settings/account" aria-current="page"' in account
+    assert client.get("/lab").headers["Location"].endswith("/lab/indexes")
+    # A page deeper in the Lab marks its part of the menu: Compare Runs is under Runs.
+    assert 'href="/lab/runs" aria-current="page"' in text(client.get("/lab/runs/compare"))
+
+
 def test_the_demo_cannot_change_its_account(demo):
     client, _ = demo
     assert post(client, "/settings", {"action": "account", "name": "X", "time_zone": "Asia/Manila"}).status_code == 403

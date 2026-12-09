@@ -1,4 +1,4 @@
-"""The Evaluation Suite's pages, under the Lab's tabs.
+"""The Evaluation Suite's pages: Test Sets and Runs, under Lab in the Settings menu.
 
     /lab/sets                        the test sets; make one
     /lab/sets/<id>                   its questions: add, write with Claude, review drafts; run it

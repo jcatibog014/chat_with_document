@@ -32,7 +32,7 @@ def test_the_welcome_toast_says_who_you_are(app):
     assert "You are Lia Reyes, new at Sinag Solar" in text(response)
 
 
-@pytest.mark.parametrize("url", ["/home", "/library", "/library/index", "/library/collections",
+@pytest.mark.parametrize("url", ["/home", "/library", "/library/collections",
                                  "/library/collections/new", "/documents/new", "/search", "/chats",
                                  "/chats/new", "/lab/compare", "/lab/indexes", "/lab/sets", "/lab/runs",
                                  "/lab/runs/compare", "/settings/account", "/settings/usage"])
@@ -74,7 +74,7 @@ def test_the_demo_library_comes_indexed(app, demo):
         chunks = s.query(Chunk).filter_by(chunk_set_id=index.id).all()
         assert index.sample and index.status == "ready" and index.embed_model == "practice-256"
         assert len(chunks) > 30 and all(chunk.embedding is not None for chunk in chunks)
-    page = text(client.get("/library/index"))
+    page = text(client.get("/lab/indexes"))
     assert "Sample" in page and "Ready:" in page
 
 

@@ -1,9 +1,11 @@
-"""The Retrieval Lab: compare ways of searching on one question, and build other indexes to compare.
+"""The Retrieval Lab, in Settings (Settings > Lab): compare ways of searching on one question, and
+build other indexes to compare.
 
+    /lab/indexes      the main index (its details, and building it again: views/search_index.py
+                      takes that form) and the Lab's other indexes; build one, delete one
     /lab/compare      one question, up to three columns of settings, side by side (a GET form)
-    /lab/indexes      the main index and the Lab's other indexes; build one, delete one
 
-The Evaluation Suite (views/evals.py) shares the Lab's tabs.
+The Evaluation Suite (views/evals.py) is the Lab's other two pages, Test Sets and Runs.
 """
 from flask import Blueprint, current_app, flash, g, redirect, render_template, request, url_for
 
@@ -19,7 +21,7 @@ bp = Blueprint("lab", __name__)
 @bp.get("/lab")
 @login_required
 def index():
-    return redirect(url_for("lab.compare"))
+    return redirect(url_for("lab.indexes"))
 
 
 def column_from(args, letter, sets, default):
@@ -98,13 +100,14 @@ def lab_room(user):
 def indexes():
     s = db.session()
     app = current_app._get_current_object()
-    indexing.main_set(s, app, g.user)
+    main = indexing.main_set(s, app, g.user)
     s.commit()
     sets = indexing.listing(s, g.user)
     tokens = indexing.estimate_tokens(s, g.user)
     choices = embeddings.choices(app, g.user)
     return render_template(
-        "lab_indexes.html", sets=sets, progress={c.id: indexing.progress(s, c) for c in sets},
+        "lab_indexes.html", main=main, others=[c for c in sets if not c.is_main],
+        states={c.id: indexing.progress(s, c) for c in sets}, open_change=request.args.get("change") == "1",
         sizes={c.id: indexing.sizes(s, c) for c in sets}, describe=indexing.describe, model_label=embeddings.label,
         strategies=chunking.STRATEGIES, size_choices=[(n, f"{n} tokens") for n in chunking.SIZES],
         overlap_choices=[(n, "None" if n == 0 else f"{n} tokens") for n in chunking.OVERLAPS],
@@ -164,7 +167,7 @@ def delete(chunk_set_id):
     s = db.session()
     found = indexing.load(s, g.user, chunk_set_id)
     if found.is_main:
-        flash("The main index can't be deleted. Build it again another way on Library > Search Index.", "error")
+        flash("The main index can't be deleted. Change it to cut and embed it another way.", "error")
         return redirect(url_for("lab.indexes"))
     name = found.name
     s.delete(found)

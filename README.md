@@ -76,10 +76,6 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![The passages of a document](docs/screenshots/passages.png)
 
-**Search Index.** How the documents are cut and embedded. You can build the index again another way and compare.
-
-![The Search Index](docs/screenshots/search-index.png)
-
 **Find Passages.** Search the library without asking Claude. Each passage shows why it came up: its cosine (meaning), its BM25 score (words), its fused score, and its reranker score. The demo opens with an example search.
 
 ![Find Passages](docs/screenshots/find-passages.png)
@@ -88,13 +84,15 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![Find Passages, reranked](docs/screenshots/find-passages-reranked.png)
 
-**The Lab: compare.** Search the same question up to three ways side by side: another index, another search mode, more passages, reranking on or off. Passages found by more than one column are marked, and the top line says how much the columns agree.
+**The Lab, in Settings.** The Lab's four pages are in the Settings menu, under **Lab**: Indexes, Compare, Test Sets and Runs.
+
+**Settings > Compare.** Search the same question up to three ways side by side: another index, another search mode, more passages, reranking on or off. Passages found by more than one column are marked, and the top line says how much the columns agree.
 
 ![The Retrieval Lab](docs/screenshots/lab-compare.png)
 
-**The Lab: indexes.** Build another index, cut another way (for example small fixed windows), to compare with the main one. The main index doesn't change.
+**Settings > Indexes.** The main index that every search and chat uses: how the documents are cut and embedded, how search uses it, and "Change it" to build it again another way. Below it, the Lab's other indexes: build one cut another way (for example small fixed windows) to compare with the main one, which doesn't change.
 
-![The Lab's indexes](docs/screenshots/lab-indexes.png)
+![Settings, Indexes](docs/screenshots/lab-indexes.png)
 
 **A test set.** Questions whose answers you know, each with the exact words in a document that answer it (the "gold"). Some questions can't be answered on purpose. Claude can write questions for you from random passages: you check each one before it counts.
 
@@ -136,7 +134,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![Two runs compared in dark mode](docs/screenshots/eval-compare-dark.png)
 
-**Settings.** Your account, your preferences, how many questions you have left today, and deleting your account.
+**Settings.** Your account, your preferences, how many questions you have left today, the Lab (Indexes, Compare, Test Sets, Runs), and deleting your account.
 
 ![Settings, Plan and Usage](docs/screenshots/settings.png)
 
@@ -202,10 +200,10 @@ This is RAG: find the passages first, then let Claude answer from them.
 
 ## The Retrieval Lab
 
-The Lab is for trying ways of searching and seeing which is better.
+The Lab is for trying ways of searching and seeing which is better. It is part of Settings: its pages are in the Settings menu, under **Lab**.
 
 - **Compare** searches one question up to three ways (columns A, B and C), each with its own index, mode, number of passages and reranking. Two indexes cut differently have different passages, so "the same passage" means **the same place**: the same document, overlapping by at least half of the shorter one.
-- **Indexes** builds up to three more indexes (the demo two), with another way of cutting, another size or another embedding model. Every new document goes into every index.
+- **Indexes** shows the main index (and builds it again another way), and builds up to three more indexes (the demo two), with another way of cutting, another size or another embedding model. Every new document goes into every index.
 
 ## Evaluations
 

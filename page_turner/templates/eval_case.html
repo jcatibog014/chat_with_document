@@ -1,9 +1,9 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head %}
 {% from "_icons.html" import icon %}
 {% block title %}Question {{ result.n }} - Run - {{ APP_NAME }}{% endblock %}
-{% block content %}
-  {{ page_head('Question ' ~ result.n ~ ' of ' ~ run.results|length, url_for('evals.show_run', run_id=run.id), run.test_set.name) }}
+{% block panel %}
+  {{ panel_head('Question ' ~ result.n ~ ' of ' ~ run.results|length, url_for('evals.show_run', run_id=run.id), run.test_set.name) }}
   <section class="card catalog-card eval-case-head">
     <p class="eval-case-question"><strong>{{ result.question }}</strong></p>
     <p class="small">

@@ -1,38 +1,24 @@
-"""The Search Index page (Library > Search Index): how documents are cut and embedded, how far
-indexing is, and building the index again with other settings."""
-from flask import Blueprint, current_app, flash, g, jsonify, redirect, render_template, request, url_for
+"""The main index's actions: build it again with other settings, index the passages still waiting,
+and how far indexing is (for the progress bar). Its page is Settings > Lab > Indexes (views/lab.py);
+the old address, /library/index, goes there."""
+from flask import Blueprint, current_app, flash, g, jsonify, redirect, request, url_for
 
-from .. import chunking, db, embeddings, indexing, pricing
+from .. import db, indexing
 from ..auth import login_required
 from ..dates import utcnow
 
 bp = Blueprint("search_index", __name__)
 
 
-def cost_words(model, tokens):
-    if model == embeddings.PRACTICE_MODEL:
-        return "free"
-    return pricing.cents(pricing.voyage_cost_micros(model, tokens))
+def page():
+    return url_for("lab.indexes", _anchor="main-index")
 
 
 @bp.get("/library/index")
 @login_required
 def show():
-    s = db.session()
-    app = current_app._get_current_object()
-    main = indexing.main_set(s, app, g.user)
-    s.commit()
-    tokens = indexing.estimate_tokens(s, g.user)
-    choices = embeddings.choices(app, g.user)
-    return render_template(
-        "search_index.html", index=main, progress=indexing.progress(s, main), sizes=indexing.sizes(s, main),
-        strategies=chunking.STRATEGIES,
-        size_choices=[(n, f"{n} tokens") for n in chunking.SIZES],
-        overlap_choices=[(n, "None" if n == 0 else f"{n} tokens") for n in chunking.OVERLAPS],
-        defaults=chunking.DEFAULTS, models=choices, model_label=embeddings.label(main.embed_model),
-        has_voyage=embeddings.has_voyage(app), estimate_tokens=tokens,
-        estimates={model: cost_words(model, tokens) for model, _, _ in choices},
-        cost=pricing.dollars(main.cost_micros), tab="index")
+    """The page that was Library > Search Index: it is part of Settings > Indexes now."""
+    return redirect(page())
 
 
 @bp.post("/library/index")
@@ -48,7 +34,7 @@ def rebuild():
     if not allowed:
         s.commit()
         flash(f"You can build the index {per_day} times a day this way. Please try again tomorrow.", "error")
-        return redirect(url_for("search_index.show"))
+        return redirect(page())
     indexing.rebuild(s, app, g.user, main, request.form.get("strategy"), request.form.get("size"),
                      request.form.get("overlap"), model)
     s.commit()
@@ -58,7 +44,7 @@ def rebuild():
         flash(main.error, "error")
     else:
         flash("The documents are cut again." + (" Embedding has started." if main.status == "indexing" else ""))
-    return redirect(url_for("search_index.show"))
+    return redirect(page())
 
 
 @bp.post("/library/index/start")
@@ -73,7 +59,7 @@ def resume():
     if main.status in ("paused", "failed"):
         flash(main.error, "error")
     return redirect(request.form.get("back") if request.form.get("back") == url_for("documents.index")
-                    else url_for("search_index.show"))
+                    else page())
 
 
 @bp.get("/library/index/status")

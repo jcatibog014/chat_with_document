@@ -1,9 +1,9 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, csrf %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import panel_head, csrf %}
 {% from "_icons.html" import icon %}
 {% block title %}Run {{ test_set.name }} - {{ APP_NAME }}{% endblock %}
-{% block content %}
-  {{ page_head('Run the Test', url_for('evals.show_set', set_id=test_set.id), test_set.name) }}
+{% block panel %}
+  {{ panel_head('Run the Test', url_for('evals.show_set', set_id=test_set.id), test_set.name) }}
   <section class="card catalog-card eval-confirm">
     <h2>{{ kinds[kind] }}: {{ cents(cost)|capitalize }}</h2>
     <dl class="facts">

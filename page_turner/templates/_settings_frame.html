@@ -1,0 +1,16 @@
+{# The Settings page's frame: the "Settings" title, the menu on the left and a panel for one page.
+   Settings' own pages (settings.html) and the Lab's (lab_*, eval_*) fill `panel`. A Lab page is
+   wide (tables, columns), so its panel drops the narrow form widths. `menu_key` names the open
+   menu entry: a Settings page's name ("account"), or "lab-" and the Lab tab ("lab-indexes"). #}
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block content %}
+  {% set menu_key = page if page is defined else 'lab-' ~ tab %}
+  {{ page_head('Settings') }}
+  <div class="settings-layout">
+    {% include "_settings_menu.html" %}
+    <div class="settings-panel{% if menu_key.startswith('lab-') %} is-lab{% endif %}">
+      {% block panel %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

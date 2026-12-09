@@ -1,14 +1,9 @@
-{% extends "base.html" %}
-{% from "_macros.html" import page_head, csrf, field %}
+{% extends "_settings_frame.html" %}
+{% from "_macros.html" import csrf, field %}
 {% from "_icons.html" import icon %}
 {% set titles = {'account': 'Account', 'preferences': 'Preferences', 'usage': 'Plan and Usage', 'danger': 'Danger Zone'} %}
 {% block title %}{{ titles[page] }} - Settings - {{ APP_NAME }}{% endblock %}
-{% block content %}
-  {{ page_head('Settings') }}
-  <div class="settings-layout">
-    {% include "_settings_menu.html" %}
-
-    <div class="settings-panel">
+{% block panel %}
       <h2 class="settings-title">{{ titles[page] }}</h2>
 
       {% if page == 'account' %}
@@ -122,6 +117,4 @@
       {% endif %}
 
       {% for t in page_templates %}{% include t %}{% endfor %}
-    </div>
-  </div>
 {% endblock %}

@@ -1,5 +1,5 @@
-"""Indexing (indexing.py, views/search_index.py): new documents are cut and embedded, the Search
-Index page, building it again, the spending limit, failures and the background thread."""
+"""Indexing (indexing.py, views/search_index.py): new documents are cut and embedded, the main
+index on Settings > Indexes, building it again, the spending limit, failures and the background thread."""
 import time
 from datetime import timedelta
 
@@ -78,19 +78,26 @@ def test_the_passages_tab_shows_each_passage_and_its_vector(app, user):
     assert "Vector" in page and "256 numbers" in page and "Practice embedder" in page
 
 
-def test_the_search_index_page(app, user):
+def test_the_main_index_is_on_the_indexes_page(app, user):
+    """Settings > Lab > Indexes shows the main index (it was Library > Search Index), how to change it,
+    and the Lab's other indexes."""
     client, user_id = user
     paste(client)
-    page = words(client.get("/library/index"))
-    assert "This Index" in page and "Ready: 2 passages" in page
+    page = words(client.get("/lab/indexes"))
+    assert "Main Index" in page and "Ready: 2 passages" in page
     assert "Paragraphs, along the headings" in page and "Practice embedder" in page and "256 numbers" in page
-    assert "Build It Again" in page and "Free" in page
+    assert "Change it" in page and "Build it again" in page and "Free" in page
     assert "Voyage models show here when the site has a VOYAGE_API_KEY" in page
+    assert "Lab Indexes" in page and "Build Another Index" in page
+    # The old address goes there; the Library has no Search Index tab any more.
+    old = client.get("/library/index")
+    assert old.status_code == 302 and old.headers["Location"].endswith("/lab/indexes#main-index")
+    assert "Search Index" not in words(client.get("/library"))
 
 
 def test_an_empty_library_has_an_empty_index(user):
     client, _ = user
-    page = words(client.get("/library/index"))
+    page = words(client.get("/lab/indexes"))
     assert "Ready: 0 passages" in page
 
 
@@ -114,7 +121,7 @@ def test_building_the_index_again_with_other_settings(app, user):
     chunks = chunks_of(app, user_id)
     assert len({c.document_id for c in chunks}) == 2
     assert all(c.embedding is not None and c.tokens <= 100 for c in chunks)
-    assert "Fixed windows of tokens" in words(client.get("/library/index"))
+    assert "Fixed windows of tokens" in words(client.get("/lab/indexes"))
 
 
 def test_a_voyage_model_cant_be_chosen_without_a_key(app, user):
@@ -153,7 +160,7 @@ def test_nobody_else_sees_the_passages(app, user):
     document_id = chunks_of(app, user_id)[0].document_id
     other = browser(app, make_user(app, "jose", "Jose Cruz"))
     assert other.get(f"/documents/{document_id}/passages").status_code == 404
-    assert "Ready: 0 passages" in words(other.get("/library/index"))
+    assert "Ready: 0 passages" in words(other.get("/lab/indexes"))
 
 
 def test_a_stopped_job_can_be_started_again(app, user):
@@ -186,7 +193,7 @@ def test_voyage_indexing_is_paid_for_and_counted(voyage_app, fake_voyage):
     assert [(r.service, r.what, r.user_id) for r in rows] == [("voyage", "embed", user_id)]
     assert rows[0].cost_micros == index.cost_micros
     assert all(len(c.embedding) == 1024 * 4 for c in chunks_of(voyage_app, user_id))
-    page = words(client.get("/library/index"))
+    page = words(client.get("/lab/indexes"))
     assert "Voyage 4" in page and "1,024 numbers" in page
 
 
@@ -210,7 +217,7 @@ def test_a_voyage_failure_is_shown_and_can_be_retried(voyage_app, fake_voyage):
     paste(client)
     index = main_index(voyage_app, user_id)
     assert index.status == "failed" and "busy" in index.error
-    assert "busy" in words(client.get("/library/index"))
+    assert "busy" in words(client.get("/lab/indexes"))
     fake_voyage.fail = None
     post(client, "/library/index/start")
     assert main_index(voyage_app, user_id).status == "ready"
@@ -235,7 +242,7 @@ def test_the_demo_indexes_with_the_practice_embedder_even_with_a_key(voyage_app,
         user_id = session["user_id"]
     assert main_index(voyage_app, user_id).embed_model == embeddings.PRACTICE_MODEL
     assert fake_voyage.calls == []
-    assert "Voyage 4" not in words(client.get("/library/index"))
+    assert "Voyage 4" not in words(client.get("/lab/indexes"))
 
 
 # ---------- try-voyage ----------
