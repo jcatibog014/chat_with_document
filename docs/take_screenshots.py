@@ -106,6 +106,10 @@ def main():
         open_chat(page, DRESS_CODE)
         shot(page, "chat-abstain")
         go(page, "/chats/new")
+        # "Only the ones I choose" opens the library's list under it; tick one so the picture shows it.
+        page.fill("textarea[name=question]", "What does a red light on the battery mean?")
+        page.check('input[name=scope][value=chosen]')
+        page.check("label.check-line:has-text('SB-5 Home Battery User Manual') input")
         shot(page, "chat-new")
         go(page, "/documents/new")
         shot(page, "document-new")

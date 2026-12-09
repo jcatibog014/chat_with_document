@@ -131,6 +131,23 @@ def test_the_new_chat_form_says_what_is_wrong(app, library, form, problem):
         assert db.session().query(Chat).count() == 0
 
 
+def test_the_document_list_sits_under_its_choice_and_shows_only_when_picked(app, library):
+    """The ticks for "Only the ones I choose" come right after that choice, and the page's CSS shows
+    them only while it is picked (no script needed)."""
+    client, _ = library
+    page = text(client.get("/chats/new"))
+    choice = page.index('value="chosen"')
+    detail = page.index('<div class="scope-detail" data-scope="chosen">')
+    assert choice < detail < page.index('name="documents"')
+    assert 'value="all" checked' in page  # all documents to start with, so the list is closed
+    css = text(client.get("/static/style.css"))
+    assert '.scope-picker .scope-detail { display: none; }' in css
+    assert '.scope-picker:has(input[name="scope"][value="chosen"]:checked) .scope-detail[data-scope="chosen"]' in css
+    # A form sent back with an error keeps "Only the ones I choose" picked, so its list is open.
+    response = post(client, "/chats/new", {"question": "Leave?", "scope": "chosen"})
+    assert 'value="chosen" checked' in text(response)
+
+
 def test_with_no_documents_the_chat_pages_say_to_add_some(app, user):
     client, _ = user
     assert "Add documents to your library first" in text(client.get("/chats"))
