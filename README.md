@@ -78,6 +78,8 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 **Find Passages.** Search the library without asking Claude. Each passage shows why it came up: its cosine (meaning), its BM25 score (words), its fused score, and its reranker score. The demo opens with an example search.
 
+**Chat and Find Passages, linked.** They run the same search but do different jobs: a chat writes a cited answer with Claude and is saved; Find Passages only lists the passages, free. So they stay two pages, joined both ways. After a search, **Ask Claude about this** opens New Chat already filled in with the question, the documents and the settings (nothing is asked until you press Ask). Under an answer, **See all passages** opens that search in Find Passages, with the chat's documents and the answer's settings, to read the passages in full and see why each came up.
+
 ![Find Passages](docs/screenshots/find-passages.png)
 
 **Reranking.** Tick "Rerank the top 20" and the best 20 are read again with the question. Here the decision to open the Cebu warehouse "by October" moves up from No. 2.

@@ -86,10 +86,16 @@ def form_problems(s, user, name, collection=None):
     return problems
 
 
-def parse_scope(value, doc_ids, collection_ids):
+def parse_scope(value, doc_ids, collection_ids, many=False):
     """A "search in" choice from a form: "" (all documents), "12" (a document) or "c3" (a
-    collection). Returns ("all"|"document"|"collection", id or None), safe."""
+    collection). Returns ("all"|"document"|"collection", id or None), safe. With `many`,
+    "4,7" (some documents, as a chat that searches chosen ones) gives ("documents", [4, 7])."""
     value = (value or "").strip()
+    if many and "," in value:
+        picked = sorted({int(x) for x in value.split(",") if x.strip().isdigit()} & set(doc_ids))
+        if len(picked) > 1:
+            return "documents", picked
+        value = str(picked[0]) if picked else ""
     if value.startswith("c") and value[1:].isdigit() and int(value[1:]) in collection_ids:
         return "collection", int(value[1:])
     if value.isdigit() and int(value) in doc_ids:

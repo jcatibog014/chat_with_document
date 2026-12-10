@@ -119,6 +119,15 @@ def new():
     errors, form, chosen = {}, {"scope": "all"}, set()
     if asked_for.isdigit() and int(asked_for) in shelf_ids:
         form = {"scope": "collection", "collection": asked_for}
+    # From Find Passages ("Ask Claude about this"): the same question, documents and settings.
+    where, where_id = collections.parse_scope(request.args.get("doc"), {d.id for d in docs}, shelf_ids, many=True)
+    if where == "collection":
+        form = {"scope": "collection", "collection": str(where_id)}
+    elif where in ("document", "documents"):
+        form, chosen = {"scope": "chosen"}, set(where_id if where == "documents" else [where_id])
+    if request.args.get("q"):
+        form = {**form, "question": " ".join(request.args["q"].split())[:answers.MAX_QUESTION]}
+    defaults = search_settings(request.args) if "mode" in request.args else ("hybrid", retrieval.DEFAULT_K, False)
     collection_id = None
     if request.method == "POST":
         form = request.form
@@ -157,7 +166,7 @@ def new():
                 answer_now(s, chat, answer)
             return redirect(url_for("chats.show", chat_id=chat.id))
     return render_template("chat_new.html", docs=docs, errors=errors, form=form, picked=chosen, shelf=shelf,
-                           defaults=("hybrid", retrieval.DEFAULT_K, False), **page_values(s)), 400 if errors else 200
+                           defaults=defaults, **page_values(s)), 400 if errors else 200
 
 
 @bp.get("/chats/<int:chat_id>")
@@ -182,8 +191,21 @@ def card_helpers():
         return answers.render(answer, link=lambda n: url_for("chats.source", chat_id=answer.chat_id,
                                                               answer_id=answer.id, n=n, _anchor="cited"))
     return {"render_answer": render_answer, "sources_of": answers.sources, "cost_of": answers.cost_words,
-            "question_of": answers.question_of,
+            "question_of": answers.question_of, "find_link": find_link,
             "model_name": lambda model: pricing.MODELS[model].label if model in pricing.MODELS else model}
+
+
+def find_link(chat, answer):
+    """Find Passages, for the words an answer searched for, in the chat's documents, with its settings."""
+    question = answers.question_of(answer)
+    query = answer.search_query or (question.text if question else "")
+    if chat.scope == "collection":
+        doc = f"c{chat.collection_id}" if chat.collection_id else None
+    elif chat.scope == "chosen":
+        doc = ",".join(str(i) for i in sorted(d.id for d in chat.documents)) or None
+    else:
+        doc = None
+    return url_for("search.index", q=query, doc=doc, mode=answer.mode, k=answer.k, rerank="1" if answer.rerank else None)
 
 
 # ---------- The source viewer ----------
