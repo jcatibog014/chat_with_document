@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf, field %}
-{% block title %}Make an Account - {{ APP_NAME }}{% endblock %}
+{% block title %}Create an Account - {{ APP_NAME }}{% endblock %}
 {% block body_class %}welcome-page{% endblock %}
 {% block layout %}
   <main class="welcome" id="main">
     {% include "_welcome_brand.html" %}
     <div class="card welcome-card catalog-card">
-      <h1>Make an Account</h1>
+      <h1>Create an Account</h1>
       {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
       <form method="post" action="{{ url_for('auth.signup') }}" class="stack">
         {{ csrf() }}
@@ -16,7 +16,7 @@
         {{ field('name', 'Your name', name, errors.name, hint='Optional', attrs='autocomplete="name" maxlength="80"') }}
         {{ field('password', 'Password', type='password', error=errors.password, hint='At least 8 characters', attrs='autocomplete="new-password" required') }}
         {{ field('confirm_password', 'Password again', type='password', attrs='autocomplete="new-password" required') }}
-        <button class="button button-block" type="submit">Make my account</button>
+        <button class="button button-block" type="submit">Create my account</button>
       </form>
       <p class="welcome-links"><a href="{{ url_for('auth.login') }}">I already have an account</a></p>
     </div>

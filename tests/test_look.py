@@ -63,7 +63,7 @@ def test_edges_can_be_seen(theme):
 def test_the_login_shows_the_logo_name_and_sign_up(client):
     page = text(client.get("/login"))
     assert 'class="logo-mark"' in page and "Page Turner" in page and "Every answer, with its source." in page
-    assert "Make an account" in page
+    assert "Create an account" in page
 
 
 def test_signed_in_pages_have_the_menu_and_the_titled_head(user):
