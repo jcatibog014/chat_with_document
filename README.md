@@ -251,7 +251,7 @@ Click **Try the demo** on the log in page. You become Lia Reyes, new at **Sinag 
 
 ## Accounts
 
-- Anyone can make an account. You get a **recovery code** once. Keep it: it is the only way to set a new password.
+- Anyone can create an account. You get a **recovery code** once. Keep it: it is the only way to set a new password.
 - Each account has a few questions a day, and the whole site has a daily money limit.
 - The owner makes the admin account on the computer: `flask --app page_turner create-owner <name>`.
 - With no Claude key, Page Turner runs in **practice mode**. It is free and every page says so.
