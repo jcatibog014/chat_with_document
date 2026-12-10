@@ -37,6 +37,7 @@
           <span class="field-label">In</span>
           <select name="doc">
             <option value="">All documents</option>
+            {% if picked %}<option value="{{ doc }}" selected title="{% for i in picked %}{{ titles[i] }}{% if not loop.last %}, {% endif %}{% endfor %}">{{ plural(picked|length, 'chosen document') }}</option>{% endif %}
             {% if shelf %}
               <optgroup label="Collections">
                 {% for collection, count in shelf %}<option value="c{{ collection.id }}"{% if 'c' ~ collection.id == doc %} selected{% endif %}>{{ collection.name }}</option>{% endfor %}
@@ -72,6 +73,10 @@
         {% if example %}<span class="pill pill-sample" title="A sample search, run on the sample documents">Example</span>{% endif %}
         <span><strong>{{ plural(result.hits|length, 'passage') }}</strong> for “{{ result.query }}”</span>
         <span class="muted">{{ modes[result.mode] }}{% if result.reranker %}, reranked{% endif %} · {{ result.searched|number }} searched in {{ result.timings.total }} ms · {{ dollars(result.cost_micros) if result.cost_micros else 'free' }}</span>
+        {% if result.hits %}
+          {# The same question, documents and settings, ready in New Chat. Nothing is asked until you press Ask. #}
+          <a class="button button-quiet button-small search-ask" href="{{ url_for('chats.new', q=result.query, doc=doc or None, mode=mode, k=k, rerank='1' if rerank else None) }}">{{ icon('chat', 16) }} Ask Claude about this</a>
+        {% endif %}
       </p>
       {% if result.weak %}
         <div class="index-status is-warn" role="status"><p class="index-status-words">{{ icon('info') }} <span>

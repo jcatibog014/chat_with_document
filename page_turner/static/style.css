@@ -618,6 +618,9 @@ mark { background: var(--brass-soft); color: inherit; padding: 0 .08em; border-r
 .searched-list .result-rank { min-width: 1.5rem; height: 1.5rem; font-size: .75rem; }
 .searched-where { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; min-width: 0; }
 .searched-scores { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.answer-find { margin: .6rem 0 0; font-size: .875rem; font-weight: 600; }
+.answer-find a { display: inline-flex; align-items: center; gap: .35rem; }
+.search-ask { margin-left: auto; }  /* Find Passages: at the end of the "N passages for ..." line */
 .answer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
                margin-top: 1rem; padding-top: .6rem; border-top: 1px dashed var(--rule); }
 .feedback { display: flex; gap: .35rem; margin: 0; }

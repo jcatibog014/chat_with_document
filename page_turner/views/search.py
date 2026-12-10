@@ -35,12 +35,15 @@ def index():
     rerank = request.args.get("rerank") == "1"
     shelf = collections.listing(s, g.user)
     where, where_id = collections.parse_scope(request.args.get("doc"), {row.id for row in docs},
-                                              {collection.id for collection, _ in shelf})
-    doc = {"all": "", "document": str(where_id), "collection": f"c{where_id}"}[where]
-    if where == "collection":
-        searched = collections.document_ids(s, next(c for c, _ in shelf if c.id == where_id))
+                                              {collection.id for collection, _ in shelf}, many=True)
+    if where == "documents":  # from a chat that searches the documents it was given
+        doc, searched = ",".join(map(str, where_id)), where_id
     else:
-        searched = [where_id] if where == "document" else None
+        doc = {"all": "", "document": str(where_id), "collection": f"c{where_id}"}[where]
+        if where == "collection":
+            searched = collections.document_ids(s, next(c for c, _ in shelf if c.id == where_id))
+        else:
+            searched = [where_id] if where == "document" else None
     # The demo never shows an empty page: with no question yet, it shows the first example.
     example = not query and g.user.is_demo and bool(docs)
     if example:
@@ -57,6 +60,7 @@ def index():
     has_pages = {row.id: row.kind == "pdf" or row.page_count > 1 for row in docs}
     return render_template(
         "search.html", query=query, mode=mode, k=k, rerank=rerank, doc=doc, docs=docs, shelf=shelf, titles=titles,
+        picked=where_id if where == "documents" else [],
         has_pages=has_pages,
         result=result, problem=problem, example=example, index=main, progress=indexing.progress(s, main),
         modes=retrieval.MODES, mode_notes=retrieval.MODE_NOTES, top_ks=retrieval.TOP_KS,
