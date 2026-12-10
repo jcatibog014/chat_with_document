@@ -340,7 +340,7 @@ mark { background: var(--highlight); color: var(--ink); padding: 0 .1em; border-
 .demo-card p { color: var(--muted); }
 .or-line { display: flex; align-items: center; gap: .75rem; width: min(32rem, 100%); color: var(--muted); margin: 0; }
 .or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
-.welcome-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin: 1rem 0 0; font-weight: 600; }
+.welcome-links { display: flex; justify-content: space-between; gap: .75rem; margin: 1rem 0 0; font-weight: 600; white-space: nowrap; }  /* one row, even on a phone */
 .recovery { max-width: 40rem; }
 .code-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; }
 .recovery-code { font-family: var(--mono); font-size: 1.35rem; letter-spacing: .08em; font-weight: 500; max-width: 22rem; text-align: center; }
@@ -652,9 +652,10 @@ mark { background: var(--brass-soft); color: inherit; padding: 0 .08em; border-r
   .button-small, button.button.button-small, .tabs a { min-height: 2.25rem; }
   .welcome { padding: 1.75rem 1rem; }
   .welcome-name { font-size: 2rem; }
-  .welcome-brand .logo-mark { width: 7rem; height: 7rem; }
+  .welcome-brand .logo-mark { width: 7rem; height: 7rem; }  /* smaller on a phone, so the form stays near the top */
   .welcome-card { padding: 1.25rem 1.25rem; }  /* phone: give the fields the width */
-  .welcome-card h1 { font-size: 1.7rem; }  /* smaller on a phone, so the form stays near the top */
+  .welcome-card h1 { font-size: 1.7rem; }
+  .welcome-links { font-size: min(.875rem, 4.2vw); gap: .5rem; }  /* shrinks a little below ~340px so the two links still fit */
   /* The Rename form opens under the whole row of buttons, not off the screen's edge. */
   .head-actions { position: relative; }
   .popover { position: static; }
