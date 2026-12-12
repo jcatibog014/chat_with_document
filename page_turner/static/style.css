@@ -649,8 +649,9 @@ mark { background: var(--brass-soft); color: inherit; padding: 0 .08em; border-r
 /* ---------- Phone view (below 40rem) ---------- */
 @media (max-width: 39.99rem) {
   h1 { font-size: 1.65rem; }
+  /* A short title keeps its buttons beside it (Library + Add a document); a title too long for
+     that takes its own line and the buttons go under it, on the left. */
   .page-head { flex-wrap: wrap; }
-  .page-head h1 { flex-basis: 100%; }
   .head-actions { margin-left: 0; justify-content: flex-start; }
   .button-small, button.button.button-small, .tabs a { min-height: 2.25rem; }
   .welcome { padding: 1.75rem 1rem; }
